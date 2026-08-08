@@ -24,3 +24,4 @@ flow/*/VexRiscv_target.v
 flow/caravel_core/src/
 flow/rocket-tiny/src/
 flow/rocket-tiny/macros/
+flow/rocket-sram22/src/
