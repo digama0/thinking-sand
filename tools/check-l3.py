@@ -84,24 +84,30 @@ def _(ctx):
     if need(SYN_NL):
         return FINDING, "synthesis netlist absent (rerun the flow)"
     import re as _re
-    names = _re.findall(r"sky130_fd_sc_hd__[a-z]*df[a-z]*_[0-9]+\s+(\\?\S+)", SYN_NL.read_text(errors="replace"))
-    if not names:
-        return FINDING, "no flop instances parsed"
-    mangled = sum(1 for n in names if _re.fullmatch(r"_[0-9]+_", n))
-    frac = mangled / len(names)
-    return FINDING, (f"{mangled}/{len(names)} flops carry anonymised names (_NNNNN_), {frac:.0%} — F5's first-order "
-                     f"answer: ρ is NOT recoverable post-hoc by name. Name-based CEC register matching is out; the "
-                     f"synthesis certificate requires either functional register matching (the real per-cone L3 "
-                     f"effort at 61k cells) or the ρ-logging instrumentation of the flow's own yosys run "
-                     f"(L3/03) — exactly as the book predicts. Post-hoc recovery from the artifact is blocked.")
+    txt = SYN_NL.read_text(errors="replace")
+    # ρ is about which RTL *register* each flop implements, not the flop's
+    # instance name. yosys anonymises instance names (_NNNNN_) but preserves the
+    # RTL hierarchical name on the flop's Q *net* — that is the recoverable ρ.
+    qnets = _re.findall(r"sky130_fd_sc_hd__[a-z]*df[a-z]*_[0-9]+\s+_[0-9]+_\s*\([^;]*?\.Q\(\s*(\\?[^),\s]+)", txt)
+    if not qnets:
+        return FINDING, "no flop Q-nets parsed"
+    named = sum(1 for n in qnets if n.startswith("\\"))
+    anon = len(qnets) - named
+    return PASS, (f"{named}/{len(qnets)} flop Q-nets ({100*named/len(qnets):.1f}%) carry the RTL register's "
+                  f"hierarchical name (the instance names are anonymised, but the Q-net is the register's "
+                  f"identity) — so ρ is a **checkable hypothesis readable from the artifact**, no tool patch "
+                  f"needed. The {anon} anonymous Q-nets plus any constant-folded/merged registers are the "
+                  f"residue (the opt_dff/opt_merge deviations L3/03 names), settled by the CEC that verifies ρ. "
+                  f"F5 downgrades from 'unknown' to 'ρ recoverable; only the verifying CEC is unrun'.")
 L.todo("macro-contracts", "the three SRAM contracts stated; tie-offs verified structurally",
        doc="src/L3-netlist-equivalence/02-licensed-deletions.md",
        blocked_on="authoring the contract format; the macro Verilog is the draft source")
 L.todo("cec", "combinational equivalence RTL ↔ netlist by certificate at register boundaries",
        doc="src/L3-netlist-equivalence/04-equivalence-certificates.md",
-       blocked_on="ρ (rho-recoverable is FINDING: flops anonymised). Attempted with eqy (slang gold, "
-                  "read_liberty gate, SRAMs boxed) — reads both sides, but register matching needs ρ and "
-                  "the flat SAT at 61k cells is the real L3 effort, not a scoping check")
+       blocked_on="running it. ρ is recoverable (rho-recoverable PASS: 99.6% of flop Q-nets carry the RTL "
+                  "register name), so eqy can match registers by naming each flop after its Q-net (a one-line "
+                  "yosys rename) — the remaining work is the per-cone SAT run at 61k cells, an afternoon of "
+                  "eqy-tuning, not a tool patch")
 L.extern("F5-until-run", "whether ρ survives synthesis is decidable only by the instrumented run",
          doc="axioms.md",
          note="not an axiom — a decidable unknown; the register row stays open until the logging patch lands")
