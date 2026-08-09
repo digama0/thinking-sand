@@ -18,7 +18,7 @@ Refs are commit SHAs, not branches. The findings quote exact instance counts, ce
 
 Two provenance facts worth stating as facts rather than policy:
 
-- **The chain has one root.** Every layer's artifact descends from one elaboration of one pinned configuration — the property F7 names, kept true by the re-elaboration diff (L4/04) rather than assumed.
+- **The chain has one root.** Every layer's artifact descends from one elaboration of one pinned configuration — the single-root property (which dissolved the old F7, since it holds by construction), kept true by the re-elaboration diff (L4/04) rather than assumed.
 - **The pins decay.** The upstream flow did not run against current components without patches ([findings: upstream flow drift](findings.md#upstream-flow-drift)); the patches are recorded, small, and applied to open code. This is the cost — and the point — of choosing patchable-modern over frozen-container: nothing is hidden behind a working binary.
 
 ## What the flow produces

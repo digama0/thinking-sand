@@ -120,7 +120,7 @@ def _(ctx):
                   f"(L2/05); the collapse licence becomes 'flops whose gate is enabled update together'")
 
 
-@L.check("nine-corner", "the flow's multi-corner STA verdict (F1's instrument)", doc="src/L2-timing/02-verified-sta.md")
+@L.check("nine-corner", "the flow's multi-corner STA closure verdict", doc="src/L2-timing/02-verified-sta.md")
 def _(ctx):
     if need(STA_DIR):
         return FINDING, "STA reports absent (rerun the flow)"

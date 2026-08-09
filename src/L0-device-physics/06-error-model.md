@@ -28,7 +28,7 @@ Confusing them is the most common modelling error in this area. Thermal noise is
 | mechanism | form | scaling | verdict |
 |---|---|---|---|
 | thermal / kT/C | Gaussian tail, 40–125σ | area × time | **discharged** |
-| oscillator phase drift | Wiener, σ² ∝ t | the one non-restoring mode | **carried** as jitter budget (P6 → P6) |
+| oscillator phase drift | Wiener, σ² ∝ t | the one non-restoring mode | **carried** as jitter budget (P6) |
 | timing variation (PVT) | distribution over dies | → *yield* | caught by test |
 | metastability | exp(−t/τ) | localised to synchronisers | design-controlled |
 | **particle strikes (SEU)** | **Poisson** | **linear in area × time** | **carried** |

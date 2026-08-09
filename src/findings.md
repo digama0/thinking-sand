@@ -35,7 +35,7 @@ The generated SDC, measured: **one** `create_clock` (`clock_uncore`, 50 ns, 2 ns
 
 The same RTL was also hardened through a second, independently configured flow (librelane driving the same underlying tools, with the PDK's OpenRAM-family macros — 20 instances banked behind hand-written muxes — in place of SRAM22). It ran end to end and produced a GDS, and its value is exactly that its results are *independent measurements* of the same design under different physical decisions:
 
-- **Timing risk concentrates at the fast corners.** Setup passed at all nine corners with 3–10 ns of margin while **hold failed at the six fast and typical corners** (−0.05 … −0.09 ns worst slack), the slow corners passing — F1's row cites this as the live risk shape, measured rather than guessed.
+- **Timing risk concentrates at the fast corners.** Setup passed at all nine corners with 3–10 ns of margin while **hold failed at the six fast and typical corners** (−0.05 … −0.09 ns worst slack), the slow corners passing — the corner where this design's risk concentrates, measured rather than guessed. (The rocket-sram22 run then *closed* all nine corners at the conservative 100 ns clock; the domain-validity caveat is F2.)
 - **Domain violations are real.** 6,186 max-slew, 526 max-cap, 185 max-fanout violations on stretched nets in the loose floorplan — F2's evidence that "inside the characterisation range" is a hypothesis that fails in practice and must be checked, not assumed.
 - **Fill dominates the census.** Fill insertion took the instance count from 271,473 placed cells to 3,564,849 — a 13× multiplication by cells that compute nothing, L3/02's deletion classes made vivid.
 - **The met4 story.** Detailed routing settled at 14 violations, all on the layer carrying the PDN straps (9 spacing, 5 shorts); LVS independently caught one of the shorts electrically (one net of 84,586 mismatched, all 84,051 devices matching — a slew-repair buffer chain extracted onto the power rail). Congestion, DRC, and LVS told one consistent story from three directions.
@@ -99,5 +99,5 @@ The pass's shape matches the methodology: the runnable category-1 checks either 
 Three habits these findings enforce, recorded so they survive the people who learned them:
 
 1. **A green single-engine verdict is one witness** (F8). Signoff claims are stated engine-independently and measured per layout.
-2. **"By construction" is a claim to check** (F7). The one-elaboration property is real and valuable, and the re-elaboration diff is what keeps it a fact rather than a memory.
+2. **"By construction" is a claim to check.** The one-elaboration property (which made the old F7 dissolve, since it holds by construction) is real and valuable, and the re-elaboration diff is what keeps it a fact rather than a memory.
 3. **Absence of constraints is not absence of risk** (F3). A minimal generated SDC moves the audit from exceptions to completeness; unconstrained-is-unchecked is the sharper failure mode.

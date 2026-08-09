@@ -162,7 +162,7 @@ def _(ctx):
                   "'naive netlist' oracle L3 shares is well-defined")
 L.todo("re-elaboration", "regenerate FIRRTL+SV from the pinned generator; diff against the cone",
        doc="src/L4-rtl-semantics/04-adequacy.md",
-       blocked_on="wiring build-rocket.sh output into a byte-diff (F7's standing instrument)")
+       blocked_on="wiring build-rocket.sh output into a byte-diff (the chain-consistency check; F7 dissolved into this)")
 L.todo("diff-sim", "differential simulation with the emitted assertions enabled",
        doc="src/L4-rtl-semantics/04-adequacy.md",
        blocked_on="the semantics side existing; Verilator harness")
