@@ -79,15 +79,29 @@ def _(ctx):
                   f"none deleted by convention")
 
 
-L.todo("rho", "register correspondence extracted from an instrumented synthesis run",
-       doc="src/L3-netlist-equivalence/03-register-correspondence.md",
-       blocked_on="the opt_dff/opt_merge logging patch to the flow's yosys invocation (F5)")
+@L.check("rho-recoverable", "is the register correspondence ρ recoverable post-hoc from the netlist? (F5)", doc="src/L3-netlist-equivalence/03-register-correspondence.md")
+def _(ctx):
+    if need(SYN_NL):
+        return FINDING, "synthesis netlist absent (rerun the flow)"
+    import re as _re
+    names = _re.findall(r"sky130_fd_sc_hd__[a-z]*df[a-z]*_[0-9]+\s+(\\?\S+)", SYN_NL.read_text(errors="replace"))
+    if not names:
+        return FINDING, "no flop instances parsed"
+    mangled = sum(1 for n in names if _re.fullmatch(r"_[0-9]+_", n))
+    frac = mangled / len(names)
+    return FINDING, (f"{mangled}/{len(names)} flops carry anonymised names (_NNNNN_), {frac:.0%} — F5's first-order "
+                     f"answer: ρ is NOT recoverable post-hoc by name. Name-based CEC register matching is out; the "
+                     f"synthesis certificate requires either functional register matching (the real per-cone L3 "
+                     f"effort at 61k cells) or the ρ-logging instrumentation of the flow's own yosys run "
+                     f"(L3/03) — exactly as the book predicts. Post-hoc recovery from the artifact is blocked.")
 L.todo("macro-contracts", "the three SRAM contracts stated; tie-offs verified structurally",
        doc="src/L3-netlist-equivalence/02-licensed-deletions.md",
        blocked_on="authoring the contract format; the macro Verilog is the draft source")
 L.todo("cec", "combinational equivalence RTL ↔ netlist by certificate at register boundaries",
        doc="src/L3-netlist-equivalence/04-equivalence-certificates.md",
-       blocked_on="rho; the unmap-to-generic-gates route")
+       blocked_on="ρ (rho-recoverable is FINDING: flops anonymised). Attempted with eqy (slang gold, "
+                  "read_liberty gate, SRAMs boxed) — reads both sides, but register matching needs ρ and "
+                  "the flat SAT at 61k cells is the real L3 effort, not a scoping check")
 L.extern("F5-until-run", "whether ρ survives synthesis is decidable only by the instrumented run",
          doc="axioms.md",
          note="not an axiom — a decidable unknown; the register row stays open until the logging patch lands")

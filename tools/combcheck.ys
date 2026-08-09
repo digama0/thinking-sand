@@ -1,0 +1,12 @@
+# L4/02 comb-checks: over the emitted design cone, confirm the only inferred
+# latch is the EICG clock-gate primitive and there are zero combinational
+# cycles. Run from flow/rocket-sram22 in the nix env (needs the slang plugin).
+plugin -i slang
+read_slang --top ChipTop --ignore-unknown-modules -DSYNTHESIS=1 -DRANDOMIZE=0 --single-unit src/*.sv src/*.v
+hierarchy -top ChipTop
+proc
+opt_clean
+log ---LATCHES---
+select -count t:$dlatch
+log ---SCC---
+scc

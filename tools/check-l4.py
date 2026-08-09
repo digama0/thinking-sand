@@ -133,9 +133,33 @@ def _(ctx):
                   f"No register carries a power-up value (L4/03)")
 
 
-L.todo("comb-checks", "no unintended latch + RTL-level SCC over the cone",
-       doc="src/L4-rtl-semantics/02-comb-blocks.md",
-       blocked_on="yosys elaboration harness for the cone (the nix env's yosys; EICG carved out first)")
+@L.check("comb-checks", "no unintended latch + RTL-level SCC over the cone", doc="src/L4-rtl-semantics/02-comb-blocks.md")
+def _(ctx):
+    import subprocess, os
+    from checklib import ROOT, FLOW
+    ys = ROOT / "tools/combcheck.ys"
+    if not (FLOW / "src").exists():
+        return FINDING, "RTL cone absent (regenerate: tools/build-rocket.sh)"
+    L = "/project/thinking-sand-tools/librelane-root"
+    cmd = (f'bwrap --dev-bind / / --bind {L}/nix /nix -- {L}/entrypoint '
+           f'bash -c "cd {FLOW} && yosys {ys} 2>&1"')
+    try:
+        out = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=600).stdout
+    except Exception as e:
+        return FINDING, f"yosys elaboration did not run ({e}); the check is defined in tools/combcheck.ys"
+    import re as _re
+    m_l = _re.search(r"---LATCHES---\s*\n\s*(\d+) objects", out)
+    m_s = _re.search(r"Found (\d+) SCCs\.", out)
+    if not (m_l and m_s):
+        return FINDING, "yosys ran but the latch/SCC markers were not found — inspect tools/combcheck.ys output"
+    latches, sccs = int(m_l.group(1)), int(m_s.group(1))
+    if sccs != 0:
+        return FAIL, f"{sccs} combinational cycle(s) in the cone — a generator/synthesis defect"
+    if latches != 1:
+        return FAIL, f"{latches} inferred latches (expected exactly 1, the EICG clock gate) — an unintended latch changes the circuit (L4/02)"
+    return PASS, ("exactly 1 inferred latch (EICG_wrapper, the deliberate clock-gate primitive) and 0 "
+                  "combinational cycles over the ~230-module cone — the L4/02 side conditions hold, and the "
+                  "'naive netlist' oracle L3 shares is well-defined")
 L.todo("re-elaboration", "regenerate FIRRTL+SV from the pinned generator; diff against the cone",
        doc="src/L4-rtl-semantics/04-adequacy.md",
        blocked_on="wiring build-rocket.sh output into a byte-diff (F7's standing instrument)")
