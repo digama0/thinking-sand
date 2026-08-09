@@ -2,7 +2,7 @@
 
 ## Background
 
-Electrostatics has no built-in locality: *every* pair of conductors in the universe has a nonzero capacitance between them, however far apart. Yet every extraction tool, when computing a wire's couplings, looks only a few wire-pitches away and ignores the other forty thousand nets on the die. What makes that truncation sound cannot be "distant couplings are individually small" — the chapter's opening computation shows the sum over all distant conductors *diverges* if nothing intervenes, because the count of conductors grows faster with distance than pairwise coupling shrinks. The truncation is sound, if it is, for a different reason: **screening** — grounded metal in between *blocks* the field.
+Electrostatics has no built-in locality: *every* pair of conductors in the universe has a nonzero capacitance between them, however far apart. Yet every extraction tool, when computing a wire's couplings, looks only a few wire-pitches away and ignores the other sixty thousand nets on the die. What makes that truncation sound cannot be "distant couplings are individually small" — the chapter's opening computation shows the sum over all distant conductors *diverges* if nothing intervenes, because the count of conductors grows faster with distance than pairwise coupling shrinks. The truncation is sound, if it is, for a different reason: **screening** — grounded metal in between *blocks* the field.
 
 The physics is the Faraday-cage principle. A conductor held at a fixed potential terminates electric field lines: whatever field arrives on one side induces surface charge that exactly cancels its influence on the other side. A wire fully enclosed in grounded metal couples to the outside world not weakly but *not at all* — and a chip's power-distribution grid, a dense mesh of supply metal on every routing layer held at fixed voltage (that "held at" being the decap army's job, a hypothesis to be tracked, not assumed), approximates exactly such an enclosure around every signal wire. Approximates: a mesh has holes, and field leaks through them. The chapter's mathematical task is to quantify the leakage, and the tools are two classical pillars of potential theory. The **maximum principle** says a harmonic function (which the potential is, away from charges) attains its extremes on the boundary — no interior bumps — so bounding a potential on a surrounding surface bounds it everywhere beyond. **Harmonic measure** refines this into an accounting of *where* the boundary's influence comes from: the potential at a point is a weighted average over the boundary, and the weight of the holes-in-the-mesh portion is exactly the factor by which one layer of mesh attenuates the field.
 
@@ -26,7 +26,7 @@ Everything in [03](03-capacitance-enclosures.md) is computed on a truncated wind
 
 Two features of the statement are deliberate.
 
-**The bound is on the aggregate, not per pair.** There are ~42,000 nets; a per-pair bound `|C(n,m)| ≤ ε` would give `42000·ε`, which is not small. The sum is the object that must be controlled.
+**The bound is on the aggregate, not per pair.** There are ~61,000 nets; a per-pair bound `|C(n,m)| ≤ ε` would give `61000·ε`, which is not small. The sum is the object that must be controlled.
 
 **The decay is exponential in `d/p`** — cells traversed, not distance. That is what beats the polynomial count and makes the series converge. A power law would leave convergence marginal and dependent on the exponent.
 
@@ -74,13 +74,13 @@ by induction on `k`, each step an application of the maximum principle to the re
 
 ## What follows if it holds
 
-- The coupling graph has **support bounded by the truncation radius** — each net has O(10) neighbours instead of O(42,000). That sparsity is what makes L2's crosstalk treatment and [03](03-capacitance-enclosures.md)'s per-window solves possible at all.
+- The coupling graph has **support bounded by the truncation radius** — each net has O(10) neighbours instead of O(61,000). That sparsity is what makes L2's crosstalk treatment and [03](03-capacitance-enclosures.md)'s per-window solves possible at all.
 - **X3 stops being an axiom.** It is currently the assumption standing in for this theorem.
 - Truncation radius becomes a *derived* quantity: choose `d` so that `K·α^{d/p}` fits the margin, rather than choosing 2–3 tracks by convention.
 
-## What follows if it fails
+## What is actually at stake
 
-Local extraction is unsound, and every capacitance number in the flow — industrial as well as verified — bounds nothing. This is not a hedge: the divergence of the unscreened sum is elementary, so *something* must supply convergence, and screening is the only candidate.
+Read this carefully, because the naive reading is wrong. The *property* — the aggregate coupling converges — is not in doubt: working silicon establishes it, and every industrial extractor already truncates at a fixed window and matches measured chips, which is the empirical certificate that the far field is negligible (it is the content of axiom E3, the calibrated rule deck). So screening *is* the mechanism and it *is* present — the divergence of the unscreened sum is elementary, so something must supply convergence, and a grounded mesh is the only candidate. What M2 buys is not the property but its **a-priori proof**: without it, the far-field truncation stays an *empirically calibrated* step (E3 trusted, not derived) and only the industrial capacitance numbers — calibrated, not proved — are available; with it, the truncation radius becomes a derived quantity with a certified error bound, and E3's far-field part discharges into a theorem. The open problem is the rate that licenses *cheap local* extraction over the empirical deck, never whether the coupling is bounded.
 
 ## Obligations
 
