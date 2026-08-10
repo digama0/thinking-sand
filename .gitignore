@@ -20,6 +20,7 @@ build-fw/
 build-sim/
 build-core/
 flow/*/runs/
+flow/*/cec/work/
 flow/*/VexRiscv_target.v
 flow/caravel_core/src/
 flow/rocket-tiny/src/
