@@ -1,0 +1,902 @@
+{
+ "die_um": [
+  0,
+  0,
+  3588.0,
+  2992.0
+ ],
+ "u16per_um": 18.26505016722408,
+ "macros": [
+  {
+   "label": "D-cache data \u00b7 2048\u00d732",
+   "x": 49.68,
+   "y": 149.6,
+   "w": 674.48,
+   "h": 781.92,
+   "master": "sram22_2048x32m8w8"
+  },
+  {
+   "label": "D-cache data \u00b7 2048\u00d732",
+   "x": 49.68,
+   "y": 748.0,
+   "w": 674.48,
+   "h": 781.92,
+   "master": "sram22_2048x32m8w8"
+  },
+  {
+   "label": "I-cache data \u00b7 512\u00d732",
+   "x": 2612.8,
+   "y": 149.6,
+   "w": 443.28,
+   "h": 448.72,
+   "master": "sram22_512x32m4w8"
+  },
+  {
+   "label": "I-cache data \u00b7 512\u00d732",
+   "x": 2612.8,
+   "y": 598.4,
+   "w": 443.28,
+   "h": 448.72,
+   "master": "sram22_512x32m4w8"
+  },
+  {
+   "label": "I-cache tag \u00b7 64\u00d732",
+   "x": 2612.8,
+   "y": 1033.6,
+   "w": 360.32,
+   "h": 191.0,
+   "master": "sram22_64x32m4w8"
+  }
+ ],
+ "layers": {
+  "met1": {
+   "bin": "met1.bin.gz",
+   "color": "#3882f6",
+   "n": 324202,
+   "kind": "seg",
+   "bytes": 1588336
+  },
+  "met2": {
+   "bin": "met2.bin.gz",
+   "color": "#ef4444",
+   "n": 207648,
+   "kind": "seg",
+   "bytes": 1185715
+  },
+  "met3": {
+   "bin": "met3.bin.gz",
+   "color": "#22c55e",
+   "n": 19404,
+   "kind": "seg",
+   "bytes": 118014
+  },
+  "met4": {
+   "bin": "met4.bin.gz",
+   "color": "#f59e0b",
+   "n": 2692,
+   "kind": "seg",
+   "bytes": 18489
+  },
+  "met5": {
+   "bin": "met5.bin.gz",
+   "color": "#a855f7",
+   "n": 489,
+   "kind": "seg",
+   "bytes": 3733
+  },
+  "power": {
+   "bin": "power.bin.gz",
+   "color": "#4a5163",
+   "n": 47305,
+   "kind": "seg",
+   "bytes": 134944
+  },
+  "cells": {
+   "bin": "cells.bin.gz",
+   "color": "#5b7ea8",
+   "n": 67893,
+   "kind": "cell",
+   "masters": [
+    {
+     "master": "sky130_fd_sc_hd__and2b_2",
+     "friendly": "AND \u00b7 and2b_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and3_2",
+     "friendly": "AND \u00b7 and3_2",
+     "w": 2.76,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__mux2_2",
+     "friendly": "mux \u00b7 mux2_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__buf_1",
+     "friendly": "buffer \u00b7 buf_1",
+     "w": 1.38,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or2_2",
+     "friendly": "OR \u00b7 or2_2",
+     "w": 2.3,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nand2_2",
+     "friendly": "NAND \u00b7 nand2_2",
+     "w": 2.3,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or3_2",
+     "friendly": "OR \u00b7 or3_2",
+     "w": 2.76,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o21ai_2",
+     "friendly": "OR-AND \u00b7 o21ai_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__inv_2",
+     "friendly": "inverter \u00b7 inv_2",
+     "w": 1.38,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a311o_2",
+     "friendly": "AND-OR \u00b7 a311o_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a21bo_2",
+     "friendly": "AND-OR \u00b7 a21bo_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a21o_2",
+     "friendly": "AND-OR \u00b7 a21o_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or4_2",
+     "friendly": "OR \u00b7 or4_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or4b_2",
+     "friendly": "OR \u00b7 or4b_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a22oi_2",
+     "friendly": "AND-OR \u00b7 a22oi_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o211a_2",
+     "friendly": "OR-AND \u00b7 o211a_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__xnor2_2",
+     "friendly": "XNOR \u00b7 xnor2_2",
+     "w": 5.98,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__xor2_2",
+     "friendly": "XOR \u00b7 xor2_2",
+     "w": 5.98,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nand2b_2",
+     "friendly": "NAND \u00b7 nand2b_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nor2_2",
+     "friendly": "NOR \u00b7 nor2_2",
+     "w": 2.3,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or3b_2",
+     "friendly": "OR \u00b7 or3b_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and4bb_2",
+     "friendly": "AND \u00b7 and4bb_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a21oi_2",
+     "friendly": "AND-OR \u00b7 a21oi_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o31a_2",
+     "friendly": "OR-AND \u00b7 o31a_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and2_2",
+     "friendly": "AND \u00b7 and2_2",
+     "w": 2.76,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o21bai_2",
+     "friendly": "OR-AND \u00b7 o21bai_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o2111a_2",
+     "friendly": "OR-AND \u00b7 o2111a_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or4bb_2",
+     "friendly": "OR \u00b7 or4bb_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o41a_2",
+     "friendly": "o41a_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a31o_2",
+     "friendly": "AND-OR \u00b7 a31o_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and3b_2",
+     "friendly": "AND \u00b7 and3b_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o221a_2",
+     "friendly": "OR-AND \u00b7 o221a_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nand4b_2",
+     "friendly": "NAND \u00b7 nand4b_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a221o_2",
+     "friendly": "AND-OR \u00b7 a221o_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and4b_2",
+     "friendly": "AND \u00b7 and4b_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a211o_2",
+     "friendly": "AND-OR \u00b7 a211o_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and4_2",
+     "friendly": "AND \u00b7 and4_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a22o_2",
+     "friendly": "AND-OR \u00b7 a22o_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o2111ai_2",
+     "friendly": "OR-AND \u00b7 o2111ai_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nand4_2",
+     "friendly": "NAND \u00b7 nand4_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o21a_2",
+     "friendly": "OR-AND \u00b7 o21a_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or2b_2",
+     "friendly": "OR \u00b7 or2b_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a41o_2",
+     "friendly": "a41o_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o22a_2",
+     "friendly": "OR-AND \u00b7 o22a_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o21ba_2",
+     "friendly": "OR-AND \u00b7 o21ba_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o311a_2",
+     "friendly": "OR-AND \u00b7 o311a_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a211oi_2",
+     "friendly": "AND-OR \u00b7 a211oi_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nor3_2",
+     "friendly": "NOR \u00b7 nor3_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nand3_2",
+     "friendly": "NAND \u00b7 nand3_2",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or3_4",
+     "friendly": "OR \u00b7 or3_4",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or4_4",
+     "friendly": "OR \u00b7 or4_4",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__buf_6",
+     "friendly": "buffer \u00b7 buf_6",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a21o_4",
+     "friendly": "AND-OR \u00b7 a21o_4",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a2bb2o_2",
+     "friendly": "AND-OR \u00b7 a2bb2o_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nor4_2",
+     "friendly": "NOR \u00b7 nor4_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o221ai_2",
+     "friendly": "OR-AND \u00b7 o221ai_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nand3b_2",
+     "friendly": "NAND \u00b7 nand3b_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o2bb2a_2",
+     "friendly": "OR-AND \u00b7 o2bb2a_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a2111o_2",
+     "friendly": "AND-OR \u00b7 a2111o_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nor4b_2",
+     "friendly": "NOR \u00b7 nor4b_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__mux2_1",
+     "friendly": "mux \u00b7 mux2_1",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a21boi_2",
+     "friendly": "AND-OR \u00b7 a21boi_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o31ai_2",
+     "friendly": "OR-AND \u00b7 o31ai_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o32ai_2",
+     "friendly": "OR-AND \u00b7 o32ai_2",
+     "w": 5.98,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nor2b_2",
+     "friendly": "NOR \u00b7 nor2b_2",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o32a_2",
+     "friendly": "OR-AND \u00b7 o32a_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a31oi_2",
+     "friendly": "AND-OR \u00b7 a31oi_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a32o_2",
+     "friendly": "AND-OR \u00b7 a32o_2",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o211ai_2",
+     "friendly": "OR-AND \u00b7 o211ai_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__mux4_2",
+     "friendly": "mux \u00b7 mux4_2",
+     "w": 8.28,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a2111oi_2",
+     "friendly": "AND-OR \u00b7 a2111oi_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o31a_4",
+     "friendly": "OR-AND \u00b7 o31a_4",
+     "w": 6.44,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o22ai_2",
+     "friendly": "OR-AND \u00b7 o22ai_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__inv_4",
+     "friendly": "inverter \u00b7 inv_4",
+     "w": 2.3,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__buf_2",
+     "friendly": "buffer \u00b7 buf_2",
+     "w": 1.84,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a221oi_2",
+     "friendly": "AND-OR \u00b7 a221oi_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__buf_4",
+     "friendly": "buffer \u00b7 buf_4",
+     "w": 2.76,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nor3b_2",
+     "friendly": "NOR \u00b7 nor3b_2",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nor2_4",
+     "friendly": "NOR \u00b7 nor2_4",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a41oi_2",
+     "friendly": "a41oi_2",
+     "w": 5.98,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and2_4",
+     "friendly": "AND \u00b7 and2_4",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a32oi_2",
+     "friendly": "AND-OR \u00b7 a32oi_2",
+     "w": 5.98,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or2_4",
+     "friendly": "OR \u00b7 or2_4",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a311oi_2",
+     "friendly": "AND-OR \u00b7 a311oi_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a22o_4",
+     "friendly": "AND-OR \u00b7 a22o_4",
+     "w": 6.44,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and4_4",
+     "friendly": "AND \u00b7 and4_4",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o211ai_4",
+     "friendly": "OR-AND \u00b7 o211ai_4",
+     "w": 7.82,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o31ai_4",
+     "friendly": "OR-AND \u00b7 o31ai_4",
+     "w": 7.82,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a211oi_4",
+     "friendly": "AND-OR \u00b7 a211oi_4",
+     "w": 7.36,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o311ai_2",
+     "friendly": "OR-AND \u00b7 o311ai_2",
+     "w": 5.98,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and3_4",
+     "friendly": "AND \u00b7 and3_4",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__or3b_4",
+     "friendly": "OR \u00b7 or3b_4",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__and3b_4",
+     "friendly": "AND \u00b7 and3b_4",
+     "w": 4.6,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__buf_8",
+     "friendly": "buffer \u00b7 buf_8",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a221o_4",
+     "friendly": "AND-OR \u00b7 a221o_4",
+     "w": 7.82,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o2bb2ai_2",
+     "friendly": "OR-AND \u00b7 o2bb2ai_2",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__o21a_4",
+     "friendly": "OR-AND \u00b7 o21a_4",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a211o_4",
+     "friendly": "AND-OR \u00b7 a211o_4",
+     "w": 6.44,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__a21oi_4",
+     "friendly": "AND-OR \u00b7 a21oi_4",
+     "w": 5.98,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__nand2b_4",
+     "friendly": "NAND \u00b7 nand2b_4",
+     "w": 5.06,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__mux2_4",
+     "friendly": "mux \u00b7 mux2_4",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__dfrtp_2",
+     "friendly": "D flip-flop (reset) \u00b7 dfrtp_2",
+     "w": 9.66,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__dfxtp_2",
+     "friendly": "D flip-flop \u00b7 dfxtp_2",
+     "w": 7.82,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__dfstp_2",
+     "friendly": "D flip-flop (set) \u00b7 dfstp_2",
+     "w": 9.66,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__dlxtn_1",
+     "friendly": "dlxtn_1",
+     "w": 5.52,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__conb_1",
+     "friendly": "tie hi/lo \u00b7 conb_1",
+     "w": 1.38,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkbuf_16",
+     "friendly": "clock buffer \u00b7 clkbuf_16",
+     "w": 9.2,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkbuf_8",
+     "friendly": "clock buffer \u00b7 clkbuf_8",
+     "w": 5.06,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkinv_16",
+     "friendly": "clock inverter \u00b7 clkinv_16",
+     "w": 11.04,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkbuf_4",
+     "friendly": "clock buffer \u00b7 clkbuf_4",
+     "w": 2.76,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__inv_6",
+     "friendly": "inverter \u00b7 inv_6",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkinvlp_4",
+     "friendly": "clock inverter \u00b7 clkinvlp_4",
+     "w": 2.76,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__bufinv_16",
+     "friendly": "buffer \u00b7 bufinv_16",
+     "w": 11.04,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkinv_2",
+     "friendly": "clock inverter \u00b7 clkinv_2",
+     "w": 1.84,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkinv_4",
+     "friendly": "clock inverter \u00b7 clkinv_4",
+     "w": 3.22,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__inv_8",
+     "friendly": "inverter \u00b7 inv_8",
+     "w": 4.14,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkinv_1",
+     "friendly": "clock inverter \u00b7 clkinv_1",
+     "w": 1.38,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__dlygate4sd3_1",
+     "friendly": "dlygate4sd3_1",
+     "w": 3.68,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__clkbuf_2",
+     "friendly": "clock buffer \u00b7 clkbuf_2",
+     "w": 1.84,
+     "h": 2.72
+    },
+    {
+     "master": "sram22_2048x32m8w8",
+     "friendly": "D-cache data \u00b7 2048\u00d732",
+     "w": 674.48,
+     "h": 781.92
+    },
+    {
+     "master": "sram22_512x32m4w8",
+     "friendly": "I-cache data \u00b7 512\u00d732",
+     "w": 443.28,
+     "h": 448.72
+    },
+    {
+     "master": "sram22_64x32m4w8",
+     "friendly": "I-cache tag \u00b7 64\u00d732",
+     "w": 360.32,
+     "h": 191.0
+    }
+   ],
+   "bytes": 295126
+  },
+  "taps": {
+   "bin": "taps.bin.gz",
+   "color": "#4f6a57",
+   "n": 135134,
+   "kind": "cell",
+   "masters": [
+    {
+     "master": "sky130_fd_sc_hd__diode_2",
+     "friendly": "antenna diode \u00b7 diode_2",
+     "w": 0.92,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__decap_3",
+     "friendly": "decap fill \u00b7 decap_3",
+     "w": 1.38,
+     "h": 2.72
+    },
+    {
+     "master": "sky130_fd_sc_hd__tapvpwrvgnd_1",
+     "friendly": "well tap \u00b7 tapvpwrvgnd_1",
+     "w": 0.46,
+     "h": 2.72
+    }
+   ],
+   "bytes": 369071
+  },
+  "vias": {
+   "bin": "vias.bin.gz",
+   "color": "#c9a24a",
+   "n": 554469,
+   "kind": "via",
+   "groups": [
+    {
+     "pair": "li1-met1",
+     "start": 0,
+     "count": 231757,
+     "color": "#5882c3"
+    },
+    {
+     "pair": "met1-met2",
+     "start": 231757,
+     "count": 291327,
+     "color": "#93639d"
+    },
+    {
+     "pair": "met2-met3",
+     "start": 523084,
+     "count": 25837,
+     "color": "#888451"
+    },
+    {
+     "pair": "met3-met4",
+     "start": 548921,
+     "count": 4602,
+     "color": "#8bb134"
+    },
+    {
+     "pair": "met4-met5",
+     "start": 553523,
+     "count": 946,
+     "color": "#ce7981"
+    }
+   ],
+   "bytes": 1925116
+  }
+ }
+}
