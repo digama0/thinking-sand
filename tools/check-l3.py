@@ -138,8 +138,13 @@ L.todo("cec-fullchip", "the whole-ChipTop verdict (the scoped pipeline already c
                   "(async2sync is load-bearing — the netlist has async-reset flops equiv's SAT can't model; "
                   "SRAM macros boxed). equiv_simple's coverage (how many cone functions are proven identical) "
                   "is the meaningful L3 number; equiv_induct's base case cannot close from ARBITRARY state "
-                  "because of unreset data registers (see CEC-NOTES.md / IBuf). A long background run gives "
-                  "the equiv_simple coverage; the scoped-cec check already proves the pipeline is sound")
+                  "because of unreset data registers (see CEC-NOTES.md / IBuf). RAN (route b): equiv_make "
+                  "matched 642 cones by name at full scale (ρ confirmed), but equiv_simple proved only 6/642 "
+                  "— the free-register-init wall dominates even the combinational check at 61k cells, and "
+                  "equiv_induct exploded past 10GB without closing (killed to protect the sandbox). So the "
+                  "native single-miter route does NOT yield a clean full-chip verdict; the eqy per-partition "
+                  "route (which cuts combinationally at register boundaries) or reset-sequence modelling is "
+                  "needed. The scoped-cec AMOALU pass remains the proof the pipeline itself is sound")
 L.todo("cec-sequential-clean", "a CLEAN sequential-cone pass (IBuf: register match by Q-net, all cones)",
        doc="src/L3-netlist-equivalence/04-equivalence-certificates.md",
        blocked_on="equiv_induct + don't-care pruning. `run-cec.sh IBuf IBuf.sv RVCExpander.sv` reproduces "
