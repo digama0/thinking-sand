@@ -195,24 +195,60 @@ def rasterize(segs, power_segs, cell_xy, die):
     return W, H, out
 
 
+def export_segments(segs, power, cell_xy, die, u16per_um):
+    """Write a gzipped uint16 blob per layer — the vector data the browser draws
+    crisply on a canvas. Coordinates in µm scaled to uint16 (≈55 nm/unit over this
+    die). Manhattan only; a segment stored as (x1,y1,x2,y2). cells as (x,y) points."""
+    import gzip
+    x0, y0 = die[0], die[1]
+    def q(v_nm):                          # nm -> uint16
+        return max(0, min(65535, round((v_nm) / 1000 * u16per_um)))
+    meta = {}
+    def dump(name, arr_u16, color, kind, count):
+        b = np.asarray(arr_u16, dtype="<u2").tobytes()
+        gz = gzip.compress(b, 9)
+        (OUTDIR / f"{name}.bin.gz").write_bytes(gz)
+        meta[name] = {"bin": f"{name}.bin.gz", "color": color, "n": count,
+                      "kind": kind, "bytes": len(gz)}
+    for layer in LAYER_ORDER:
+        if not segs.get(layer):
+            continue
+        quads = []
+        for (sx1, sy1, sx2, sy2) in segs[layer]:
+            if sy1 == sy2 or sx1 == sx2:
+                quads += [q(sx1 - x0), q(sy1 - y0), q(sx2 - x0), q(sy2 - y0)]
+        r, g, b = LAYER_COLOR[layer]
+        dump(layer, quads, f"#{r:02x}{g:02x}{b:02x}", "seg", len(quads) // 4)
+    if power:
+        quads = []
+        for (sx1, sy1, sx2, sy2) in power:
+            if sy1 == sy2 or sx1 == sx2:
+                quads += [q(sx1 - x0), q(sy1 - y0), q(sx2 - x0), q(sy2 - y0)]
+        dump("power", quads, "#4a5163", "seg", len(quads) // 4)
+    if cell_xy:
+        pts = []
+        for (cx, cy) in cell_xy:
+            pts += [q(cx - x0), q(cy - y0)]
+        dump("cells", pts, "#3a4152", "pt", len(cell_xy))
+    return meta
+
+
 if __name__ == "__main__":
     OUTDIR.mkdir(parents=True, exist_ok=True)
     die, macros, cell_xy = parse_die_and_macros(str(ROUTED_DEF))
-    print(f"die {die}  ({(die[2]-die[0])/1000:.0f} x {(die[3]-die[1])/1000:.0f} um), {len(cell_xy):,} cells, {len(macros)} macros")
+    dw, dh = (die[2] - die[0]) / 1000, (die[3] - die[1]) / 1000
+    print(f"die {dw:.0f} x {dh:.0f} um, {len(cell_xy):,} cells, {len(macros)} macros")
     power = parse_power(str(ROUTED_DEF))
-    print(f"power segments: {len(power):,}")
     segs = collect_segments(str(ROUTED_DEF))
-    print("signal segments/layer:", {k: len(v) for k, v in segs.items()})
-    W, H, layers = rasterize(segs, power, cell_xy, die)
-    print(f"image {W} x {H} px")
-    for k, v in layers.items():
-        print(f"  {k}: {v['n']:,} segs, {v.get('skipped',0)} skipped -> {v['bytes']/1024:.0f} KB")
-    # floorplan (µm coords, y-up) for the SVG overlay
-    fp = {"die_um": [die[0]/1000, die[1]/1000, die[2]/1000, die[3]/1000],
-          "px_w": W, "px_h": H, "pxperum": PXPERUM,
-          "macros": [{"label": MACRO_KIND.get(m[3], m[3]), "x": m[1]/1000, "y": m[2]/1000,
-                      "w": MACRO_SIZE.get(m[3], (100, 100))[0], "h": MACRO_SIZE.get(m[3], (100, 100))[1],
-                      "master": m[3], "orient": m[4]} for m in macros],
+    print("signal segs/layer:", {k: len(v) for k, v in segs.items()}, "power:", len(power))
+    u16per_um = 65535.0 / max(dw, dh)     # uniform scale, both axes fit uint16
+    layers = export_segments(segs, power, cell_xy, die, u16per_um)
+    fp = {"die_um": [0, 0, dw, dh], "u16per_um": u16per_um,
+          "macros": [{"label": MACRO_KIND.get(m[3], m[3]), "x": (m[1]-die[0])/1000,
+                      "y": (m[2]-die[1])/1000, "w": MACRO_SIZE.get(m[3], (100, 100))[0],
+                      "h": MACRO_SIZE.get(m[3], (100, 100))[1], "master": m[3]} for m in macros],
           "layers": layers}
     (OUTDIR / "floorplan.json").write_text(json.dumps(fp, indent=1))
-    print(f"total PNG bytes: {sum(v['bytes'] for v in layers.values())/1e6:.1f} MB")
+    for k, v in layers.items():
+        print(f"  {k}: {v['n']:,} {v['kind']} -> {v['bytes']/1024:.0f} KB gz")
+    print(f"total blob: {sum(v['bytes'] for v in layers.values())/1e6:.2f} MB gz")
