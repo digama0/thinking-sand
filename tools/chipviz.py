@@ -20,8 +20,7 @@ from PIL import Image
 import routecheck
 from checklib import ROUTED_DEF
 
-OUTDIR = Path(os.environ.get("CHIPVIZ_OUT",
-    "/tmp/claude-1000/-project/29454db7-e940-4ae2-b1e4-98213a73a735/scratchpad/chipviz"))
+OUTDIR = Path(os.environ.get("CHIPVIZ_DIR", str(Path(__file__).resolve().parent.parent / "build-viz")))
 PXPERUM = float(os.environ.get("CHIPVIZ_PXPERUM", "1.0"))   # image px per micron
 DBPERUM = 1000                                              # DEF database units per micron
 

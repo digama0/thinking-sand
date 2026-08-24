@@ -36,4 +36,21 @@ PY
 mdbook build
 mkdir -p book/tools
 cp tools/*.py tools/*.sh book/tools/
+
+# The interactive die explorer (src/explorer.md links book/chip-explorer.html).
+# Regenerated from the routed DEF if present — the transistor LOD additionally
+# needs gdstk; without either, the explorer degrades gracefully or is skipped.
+DEF="flow/rocket-sram22/runs/gds3/43-openroad-detailedrouting/ChipTop.def"
+if [ -f "$DEF" ]; then
+  echo "building the die explorer…"
+  export CHIPVIZ_DIR; CHIPVIZ_DIR="$(mktemp -d)"
+  python3 tools/chipviz.py >/dev/null 2>&1 || echo "  chipviz failed — explorer skipped"
+  python3 tools/extract-cells.py >/dev/null 2>&1 || echo "  (gdstk absent — explorer without the transistor layer)"
+  if [ -f "$CHIPVIZ_DIR/floorplan.json" ]; then
+    CHIPVIZ_HTML="book/chip-explorer.html" python3 tools/build-chipviz-html.py >/dev/null && echo "  → book/chip-explorer.html"
+  fi
+  rm -rf "$CHIPVIZ_DIR"
+else
+  echo "routed DEF absent — explorer.html iframe will 404 (run the flow, then rebuild)"
+fi
 echo "book/ built — open book/index.html"

@@ -5,11 +5,13 @@ browser via DecompressionStream and drawn crisply on a canvas with viewport
 culling — no rendered pixels served, resolution-independent at any zoom."""
 import base64
 import json
+import os
 from pathlib import Path
 
-SCRATCH = Path("/tmp/claude-1000/-project/29454db7-e940-4ae2-b1e4-98213a73a735/scratchpad")
-SRC = SCRATCH / "chipviz"
-OUT = SCRATCH / "chip-explorer.html"
+# data dir (chipviz output) and the html target — both overridable so build-book.sh
+# can drive this from a temp dir into the book output.
+SRC = Path(os.environ.get("CHIPVIZ_DIR", str(Path(__file__).resolve().parent.parent / "build-viz")))
+OUT = Path(os.environ.get("CHIPVIZ_HTML", SRC / "chip-explorer.html"))
 
 fp = json.loads((SRC / "floorplan.json").read_text())
 
@@ -31,7 +33,8 @@ blobs = {}
 for (k, *_ ) in present:
     b = (SRC / fp["layers"][k]["bin"]).read_bytes()
     blobs[k] = base64.b64encode(b).decode()
-geoblob = base64.b64encode((SRC / "cellgeo.json.gz").read_bytes()).decode()   # per-master polygons
+_geo = SRC / "cellgeo.json.gz"                               # per-master polygons (optional)
+geoblob = base64.b64encode(_geo.read_bytes()).decode() if _geo.exists() else ""
 
 legend_rows = "\n        ".join(
     f'<label class="row{" off" if not on else ""}" data-layer="{k}">'

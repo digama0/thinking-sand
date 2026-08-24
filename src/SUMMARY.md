@@ -2,6 +2,7 @@
 
 [Introduction](introduction.md)
 [Overview — the mathematical content](overview.md)
+[The die explorer](explorer.md)
 
 ---
 

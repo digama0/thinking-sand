@@ -5,12 +5,13 @@ places are extracted (every instance is the same layout). Output: cellgeo.json.g
 {master: {layer: [[x,y,x,y,...] per polygon, integer nm]}}."""
 import gzip
 import json
+import os
 from pathlib import Path
 
 import gdstk
 
-SCRATCH = Path("/tmp/claude-1000/-project/29454db7-e940-4ae2-b1e4-98213a73a735/scratchpad")
-OUT = SCRATCH / "chipviz" / "cellgeo.json.gz"
+DIR = Path(os.environ.get("CHIPVIZ_DIR", str(Path(__file__).resolve().parent.parent / "build-viz")))
+OUT = DIR / "cellgeo.json.gz"
 GDS = ("/project/thinking-sand-tools/pdks/pdk2/ciel/sky130/versions/"
        "8afc8346a57fe1ab7934ba5a6056ea8b43078e71/sky130A/libs.ref/sky130_fd_sc_hd/"
        "gds/sky130_fd_sc_hd.gds")
@@ -21,8 +22,8 @@ LMAP = {
     (66, 44): "licon", (67, 20): "li1", (67, 44): "mcon", (68, 20): "met1",
 }
 
-masters = [m["master"] for m in
-           json.loads((SCRATCH / "chipviz" / "floorplan.json").read_text())["layers"]["cells"]["masters"]]
+fp = json.loads((DIR / "floorplan.json").read_text())["layers"]
+masters = sorted({m["master"] for k in ("cells", "taps") if k in fp for m in fp[k]["masters"]})
 
 lib = gdstk.read_gds(GDS)
 cells = {c.name: c for c in lib.cells}
