@@ -129,16 +129,17 @@ def _(ctx):
 L.todo("macro-contracts", "the three SRAM contracts stated; tie-offs verified structurally",
        doc="src/L3-netlist-equivalence/02-licensed-deletions.md",
        blocked_on="authoring the contract format; the macro Verilog is the draft source")
-L.todo("cec-fullchip", "the whole-ChipTop SAT verdict (the scoped pipeline already closes — see scoped-cec)",
+L.todo("cec-fullchip", "the whole-ChipTop verdict (the scoped pipeline already closes — see scoped-cec)",
        doc="src/L3-netlist-equivalence/04-equivalence-certificates.md",
-       blocked_on="wall-clock only. eqy (gold=slang RTL, gate=netlist read against the sky130_fd_sc_hd "
-                  "liberty cell models, SRAM macros boxed) matched the two sides by NAME ALONE — empty .ids "
-                  "hint files — and eqy_combine built ~10,900 per-cone partitions (one per bit-level flop). "
-                  "Partitions form only where a gold and a gate signal correspond, so ρ is recovered AND "
-                  "consumed at full scale. combine is serial and ran ~95% (21,329 flatten passes) before a "
-                  "2h cap, ahead of the (parallel) SAT sweep. A multi-hour background run closes it; not "
-                  "launched unattended under a co-tenant's memory load. The scoped-cec check proves the "
-                  "pipeline itself is sound; this is the same run without the module carve")
+       blocked_on="compute. Two routes, both matching by name (ρ) with no hint file. (a) eqy partitions per "
+                  "flop and re-flattens the whole design per partition — ~10,900 partitions, serial combine "
+                  "ran ~95% (21,329 flatten passes) before a 2h cap, ahead of the parallel SAT sweep. "
+                  "(b) cec/fullchip-equiv.sh: ONE miter via yosys-native equiv_make/equiv_simple/equiv_induct "
+                  "(async2sync is load-bearing — the netlist has async-reset flops equiv's SAT can't model; "
+                  "SRAM macros boxed). equiv_simple's coverage (how many cone functions are proven identical) "
+                  "is the meaningful L3 number; equiv_induct's base case cannot close from ARBITRARY state "
+                  "because of unreset data registers (see CEC-NOTES.md / IBuf). A long background run gives "
+                  "the equiv_simple coverage; the scoped-cec check already proves the pipeline is sound")
 L.todo("cec-sequential-clean", "a CLEAN sequential-cone pass (IBuf: register match by Q-net, all cones)",
        doc="src/L3-netlist-equivalence/04-equivalence-certificates.md",
        blocked_on="equiv_induct + don't-care pruning. `run-cec.sh IBuf IBuf.sv RVCExpander.sv` reproduces "
