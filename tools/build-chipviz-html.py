@@ -138,9 +138,14 @@ html,body {{ margin:0; padding:0; width:100%; height:100%; min-height:100dvh;
 .caption {{ position:fixed; right:20px; top:20px; z-index:10; max-width:250px; text-align:left;
   font:400 11.5px var(--sans); color:var(--dim); line-height:1.5;
   background:var(--panel); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--line); border-radius:12px; padding:13px 15px;
+  border:1px solid var(--line); border-radius:12px; padding:13px 30px 13px 15px;
   box-shadow:0 20px 60px -22px #000; }}
 .caption b {{ color:var(--ink); font-weight:600; }}
+#capx {{ position:absolute; top:8px; right:9px; width:19px; height:19px; padding:0;
+  display:grid; place-items:center; border:none; border-radius:6px; cursor:pointer;
+  background:transparent; color:var(--faint); font:400 16px var(--sans); line-height:1; }}
+#capx:hover {{ background:rgba(255,255,255,.06); color:var(--ink); }}
+#capx:focus-visible {{ outline:2px solid var(--accent); outline-offset:1px; }}
 #tip {{ position:fixed; z-index:20; display:none; pointer-events:none;
   background:var(--panel); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
   border:1px solid var(--line); border-radius:8px; padding:7px 10px;
@@ -180,7 +185,7 @@ html,body {{ margin:0; padding:0; width:100%; height:100%; min-height:100dvh;
   </div>
 </div>
 
-<div class="caption"><b>What you're looking at.</b> A working RISC-V core, from
+<div class="caption"><button id="capx" aria-label="Dismiss">×</button><b>What you're looking at.</b> A working RISC-V core, from
 its wiring down to its transistors. Layers that <em>cross</em> don't touch — they
 connect only at a <b style="color:#d1556a">via</b>. Zoom in and the standard cells
 resolve into real geometry: <b style="color:#3fa666">green</b> diffusion,
@@ -402,6 +407,8 @@ function orientPt(x,y,o,W,H){{ switch(o){{
     cb.addEventListener('change',sync);
   }});
   document.getElementById('fit').addEventListener('click',fit);
+  document.getElementById('capx').addEventListener('click',()=>{{
+    const c=document.querySelector('.caption'); if(c) c.remove(); }});
   const panel=document.querySelector('.panel'), col=document.getElementById('collapse');
   col.addEventListener('click',()=>{{ const c=panel.classList.toggle('collapsed');
     col.textContent=c?'+':'–'; col.title=c?'Expand':'Collapse'; }});
