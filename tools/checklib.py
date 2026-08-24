@@ -63,6 +63,15 @@ DTS = GENSRC / "chipyard.harness.TestHarness.TinyRocketConfig.dts"
 GEN_COLLATERAL = GENSRC / "gen-collateral"
 SRAM22 = Path(os.environ.get("TS_SRAM22", "/project/thinking-sand-tools/sram22_sky130_macros"))
 
+# The pinned PDK (open_pdks build 8afc8346). Persistent root — /tmp copies are
+# wiped on sandbox restart. PDK_HD is the sky130_fd_sc_hd standard-cell collateral
+# (cdl transistor netlists, Liberty, spice) the L0 device→gate certificate reads.
+PDK_ROOT = Path(os.environ.get(
+    "PDK_ROOT",
+    "/project/thinking-sand-tools/pdks/pdk2/ciel/sky130/versions/"
+    "8afc8346a57fe1ab7934ba5a6056ea8b43078e71"))
+PDK_HD = PDK_ROOT / "sky130A/libs.ref/sky130_fd_sc_hd"
+
 # SRAM macro kinds of this configuration: (name, instances-in-design)
 SRAM_KINDS = {"sram22_2048x32m8w8": 2, "sram22_512x32m4w8": 2, "sram22_64x32m4w8": 1}
 

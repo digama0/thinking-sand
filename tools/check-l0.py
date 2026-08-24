@@ -10,17 +10,75 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Layer
+from checklib import Layer, PASS, FAIL, FINDING, PDK_HD, need
+import os
 
 L = Layer("L0", "device physics and the digital abstraction")
 
-L.todo("ccc", "C1-C3: channel-connected components, PUN/PDN duality, bistables CCC-internal, per cell",
-       doc="src/L0-device-physics/09-cut-discipline.md",
-       blocked_on="extracted transistor netlists for the library cells (magic/netgen over data/pdk GDS, "
-                  "or fetching the PDK spice models at pinned SHAs)")
-L.todo("v1a-tristate", "the non-static-CMOS exception list (einv*/ebuf/conb) with per-cell contracts",
-       doc="src/L0-device-physics/09-cut-discipline.md",
-       blocked_on="ccc (same transistor netlists)")
+# The non-static-CMOS families: cells that by design do NOT drive a single rail
+# for every input — tristates (high-Z when disabled), always-on power-gated clock
+# cells (a second kapwr rail), tie/probe/spare specials. celltopo flags these
+# FLOAT under the single-rail static-CMOS model; this is the closed exception list.
+NONSTATIC = ("einvn", "einvp", "ebufn", "conb", "probe", "probec",
+             "macro_sparecell", "kapwr", "isobufsrc")
+
+
+def _library():
+    import celltopo
+    cdl = PDK_HD / "cdl/sky130_fd_sc_hd.cdl"
+    lib = PDK_HD / "lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+    if need(cdl) or need(lib):
+        return None
+    return celltopo.Library(str(cdl), str(lib))
+
+
+@L.check("ccc", "every combinational cell's transistors compute its Liberty function (C1–C3)",
+         doc="src/L0-device-physics/09-cut-discipline.md")
+def _(ctx):
+    L_ = _library()
+    if L_ is None:
+        return FINDING, "PDK cell CDL/Liberty absent (persistent PDK root); the check is tools/celltopo.py"
+    from collections import Counter
+    tally = Counter()
+    mism = []
+    for name in L_.cells:
+        r = L_.certify(name)
+        tally[r["status"]] += 1
+        if r["status"] == "MISMATCH":
+            mism.append(f"{name}: {r['mismatches'][:1]}")
+    if mism:
+        return FAIL, (f"{len(mism)} cell(s) whose transistor topology does NOT compute the Liberty function — "
+                      f"a soundness break at the bottom of the tower:\n" + "\n".join(mism[:5]))
+    cert, seq, flt = tally["CERTIFIED"], tally["deferred"], tally["FLOAT"]
+    return PASS, (f"{cert}/{len(L_.cells)} combinational cells CERTIFIED — the switch-level function derived "
+                  f"from the CDL transistor netlist (nfet=closed@1, pfet=closed@0; pulled to exactly one rail) "
+                  f"equals the Liberty `function` synthesis trusts, over the full truth table. Zero mismatches. "
+                  f"The rest partition cleanly into the two documented exception classes: {seq} sequential "
+                  f"(bistable, a CCC-dependency cycle — flops/latches + physical fillers) and {flt} non-static "
+                  f"(tristate/power-gated, FLOAT under the single-rail model). This is the L0 device→gate "
+                  f"certificate, amortised once per cell over the finite library")
+
+
+@L.check("v1a-tristate", "the FLOAT set is exactly the closed non-static-CMOS exception list",
+         doc="src/L0-device-physics/09-cut-discipline.md")
+def _(ctx):
+    L_ = _library()
+    if L_ is None:
+        return FINDING, "PDK cell CDL/Liberty absent; the check is tools/celltopo.py"
+    unexpected = []
+    floats = []
+    for name in L_.cells:
+        if L_.certify(name)["status"] == "FLOAT":
+            short = name.replace("sky130_fd_sc_hd__", "")
+            floats.append(short)
+            if not any(fam in short for fam in NONSTATIC):
+                unexpected.append(short)
+    if unexpected:
+        return FINDING, (f"{len(unexpected)} cell(s) float but are not in the known non-static families "
+                         f"{NONSTATIC} — each needs a stated high-Z/second-rail contract: {unexpected[:8]}")
+    return PASS, (f"all {len(floats)} FLOAT cells are the expected non-static-CMOS families (tristate enables, "
+                  f"kapwr always-on clock cells, tie/probe/spare) — the exception list is closed, so the "
+                  f"static-CMOS certificate covers every logic cell and the exceptions are named, not silent")
 L.todo("inv1-enclosure", "the inv_1 end-to-end enclosure experiment against the shipped Liberty oracle",
        doc="src/L0-device-physics/03-cell-enclosures.md",
        blocked_on="an interval DAE integrator wired to an interval BSIM4 evaluation (the layer's central build)")
