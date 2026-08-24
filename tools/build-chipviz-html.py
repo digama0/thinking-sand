@@ -58,9 +58,9 @@ HTML = f"""<title>rocket-sram22 — die explorer</title>
   --sans:system-ui,-apple-system,'Segoe UI',sans-serif;
 }}
 * {{ box-sizing:border-box; }}
-html,body {{ margin:0; height:100%; background:var(--bg); color:var(--ink);
-  font-family:var(--sans); overflow:hidden; }}
-#cv {{ position:fixed; inset:0; display:block; cursor:grab;
+html,body {{ margin:0; padding:0; width:100%; height:100%; min-height:100dvh;
+  background:var(--bg); color:var(--ink); font-family:var(--sans); overflow:hidden; }}
+#cv {{ position:fixed; inset:0; width:100%; height:100%; display:block; cursor:grab;
   background:radial-gradient(130% 100% at 60% 42%, #0a0f18 0%, #06090f 62%, #04060a 100%);
   touch-action:none; }}
 #cv.drag {{ cursor:grabbing; }}
@@ -75,7 +75,17 @@ html,body {{ margin:0; height:100%; background:var(--bg); color:var(--ink);
   border:1px solid var(--line); border-radius:14px; overflow:hidden;
   box-shadow:0 24px 70px -22px #000; }}
 .panel header {{ padding:16px 18px 13px; border-bottom:1px solid var(--line);
-  background:linear-gradient(180deg,rgba(56,208,232,.05),transparent); }}
+  background:linear-gradient(180deg,rgba(56,208,232,.05),transparent); position:relative; }}
+.collapse {{ position:absolute; top:13px; right:12px; width:24px; height:24px;
+  display:grid; place-items:center; border:1px solid var(--line); border-radius:7px;
+  background:rgba(255,255,255,.03); color:var(--dim); font:600 15px var(--mono);
+  cursor:pointer; line-height:1; }}
+.collapse:hover {{ color:var(--ink); border-color:var(--faint); }}
+.collapse:focus-visible {{ outline:2px solid var(--accent); outline-offset:2px; }}
+.panel.collapsed {{ width:auto; }}
+.panel.collapsed .grid, .panel.collapsed .sec, .panel.collapsed .foot,
+.panel.collapsed .sub {{ display:none; }}
+.panel.collapsed header {{ border-bottom:none; padding-right:46px; }}
 .eyebrow {{ font:600 10.5px var(--mono); letter-spacing:.22em;
   text-transform:uppercase; color:var(--accent); margin:0 0 6px; }}
 .panel h1 {{ font:600 20px var(--mono); margin:0; letter-spacing:-.01em; }}
@@ -128,6 +138,7 @@ html,body {{ margin:0; height:100%; background:var(--bg); color:var(--ink);
 
 <div class="panel">
   <header>
+    <button class="collapse" id="collapse" aria-label="Collapse panel" title="Collapse">–</button>
     <p class="eyebrow">Routed layout · sky130</p>
     <h1>rocket-sram22</h1>
     <p class="sub">Rocket RV32IMAC SoC, hardened to the SkyWater 130&nbsp;nm PDK —
@@ -178,10 +189,12 @@ async function inflate(b64){{
   const {{dieW,dieH,ufac}}=CFG;
   const dpr=Math.min(2, window.devicePixelRatio||1);
 
-  // decompress every layer -> Uint16Array
+  // decompress every layer -> Uint16Array (resilient: one bad layer can't blank all)
   const LY={{}};
   for(const L of CFG.layers){{
-    LY[L.k]={{...L, data: await inflate(BLOBS[L.k])}};
+    try {{ LY[L.k]={{...L, data: await inflate(BLOBS[L.k])}}; }}
+    catch(e) {{ LY[L.k]={{...L, data:new Uint16Array(0)}};
+      document.getElementById('load').textContent='This browser lacks DecompressionStream — try a current Chrome/Safari/Firefox.'; }}
   }}
   document.getElementById('load').classList.add('done');
 
@@ -189,10 +202,19 @@ async function inflate(b64){{
   // it (translated during a drag), so panning stays at 60fps.
   const off=document.createElement('canvas'), octx=off.getContext('2d');
   let scale=1, ox=0, oy=0, cw=0, ch=0;  // scale: CSS px per µm; ox/oy device-px pan
-  function resize(){{ cw=cv.clientWidth; ch=cv.clientHeight;
+  function resize(){{ cw=Math.max(1, cv.clientWidth||innerWidth);
+    ch=Math.max(1, cv.clientHeight||innerHeight);
     cv.width=off.width=Math.round(cw*dpr); cv.height=off.height=Math.round(ch*dpr); }}
   function fit(){{ resize(); scale=Math.min(cw/dieW, ch/dieH)*0.92;
     ox=(cw-dieW*scale)/2*dpr; oy=(ch-dieH*scale)/2*dpr; draw(); }}
+  // keep the buffer matched to the real box; the artifact frame settles its size
+  // after our script first runs, so observe rather than trust the initial read.
+  let last=0;
+  const refit=()=>{{ const w=cv.clientWidth, h=cv.clientHeight, k=w*1e5+h;
+    if(k!==last){{ last=k; fit(); }} }};
+  if(window.ResizeObserver) new ResizeObserver(refit).observe(cv);
+  addEventListener('resize',refit);
+  [60,200,600].forEach(t=>setTimeout(refit,t));
   function show(dx=0,dy=0){{ ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(off,dx,dy); }}
   // world µm -> device px
@@ -285,7 +307,10 @@ async function inflate(b64){{
     cb.addEventListener('change',sync);
   }});
   document.getElementById('fit').addEventListener('click',fit);
-  addEventListener('resize',fit);
+  const panel=document.querySelector('.panel'), col=document.getElementById('collapse');
+  col.addEventListener('click',()=>{{ const c=panel.classList.toggle('collapsed');
+    col.textContent=c?'+':'–'; col.title=c?'Expand':'Collapse'; }});
+  if(innerWidth<640){{ panel.classList.add('collapsed'); col.textContent='+'; }}
   fit();
 }})();
 </script>
