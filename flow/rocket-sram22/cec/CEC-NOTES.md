@@ -50,14 +50,28 @@ buffer reproduces the full-chip ρ signature exactly: 53 flops, instances anonym
 partitions**. The residual is **not** a logic bug — the AMOALU clean pass proves the flow
 itself is sound. The residual is the price of **carving a module out of its parent**:
 
-- **Unreset-flop init freedom.** IBuf's data registers have no reset. A sequential BMC
-  base case sets gold's and gate's copies to *independent* free initial values; they
-  differ at cycle 0 before any logic runs. `equiv_induct` (assume matched registers
-  equal, prove they stay equal) is the correct discharge and removes these.
-- **Boundary observability don't-cares.** Carving IBuf out exposes RVCExpander output
-  bits that the parent masks; synthesis constant-folds them (`equiv_make` matches such a
-  gold bit against literal `1'x`), so they are unprovable *by construction* yet reach no
-  observable output. The full-chip context (run 1) constrains them; the scoped cut cannot.
+- **Unreset-flop init freedom — the dominant effect.** IBuf's data registers `buf_pc`
+  and `buf_data` have no reset (`nBufValid`, the valid bit, *is* reset — they are
+  don't-care until loaded). Proven from an *arbitrary* state, the two copies start at
+  independent unequal values, so every output that reads them differs at cycle 0. This is
+  why the residual is **output-dominated, not don't-care-dominated**: of the 138 unproven
+  `$equiv` cells, **115 are primary outputs** (`io_pc`×32, `io_inst_0_bits_inst_bits`×30,
+  `io_inst_0_bits_inst_rs*`, `io_imem_ready`, `io_inst_0_valid`) and only **4** are literal
+  `1'x`. A carved-out module with unreset state observed at its boundary is genuinely
+  *not* output-equivalent from arbitrary state — the correct statement is equivalence
+  **under "matched registers start in corresponding states"** (the ρ correspondence as an
+  assumed initial condition, standard SEC practice). Discharging it cleanly needs the
+  reset sequence modeled, or the in-context full-chip run where the parent supplies it.
+  `equiv_induct` alone does not fix it: its base case still checks cycle 0.
+- **Boundary observability don't-cares — the minority.** The 4 `1'x` matches are gold bits
+  synthesis constant-folded because the parent masks them; unprovable by construction yet
+  provably unobservable (synthesis would not x-out a bit that reached an output).
+
+What this does *not* undermine: the **matching** itself — the F5 claim — is demonstrated.
+`equiv_make` paired all 53 flops and every output by Q-net name with no hint, and the
+per-cone run (§ below in run 1's method) proved 198/212 combinational cones. What is open
+is a *clean* whole-module sequential verdict, which is a reset-modeling task, not a
+matching or a logic question.
 
 ## How to reproduce
 ```

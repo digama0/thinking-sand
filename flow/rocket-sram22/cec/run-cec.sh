@@ -23,7 +23,10 @@ FLOW="$(dirname "$HERE")"
 : "${SRC:=$FLOW/src}"
 : "${WORK:=$HERE/work/$TOP}"
 : "${MEM_KIB:=8388608}"                       # ulimit -v: never starve a co-tenant
-: "${LIB:=/tmp/pdk2/ciel/sky130/versions/8afc8346a57fe1ab7934ba5a6056ea8b43078e71/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib}"
+# Persistent PDK root (the pinned open_pdks build). /tmp copies are wiped on
+# sandbox restart, so resolve from the persistent tree; env LIB overrides.
+: "${PDK_ROOT:=/project/thinking-sand-tools/pdks/pdk2/ciel/sky130/versions/8afc8346a57fe1ab7934ba5a6056ea8b43078e71}"
+: "${LIB:=$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib}"
 : "${SLANG:=/nix/store/07xn6zd11qvkp8h65gwycfisr3x9hk4f-yosys-slang/share/yosys/plugins/slang.so}"
 : "${BWRAP_ROOT:=/project/thinking-sand-tools/librelane-root}"
 
