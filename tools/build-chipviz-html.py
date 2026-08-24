@@ -22,6 +22,7 @@ ORDER = [
     ("met3", "met3", None, True),
     ("met4", "met4", None, True),
     ("met5", "met5", None, True),
+    ("vias", "vias", "layer connections", True),
 ]
 present = [(k, lab, sub, on) for (k, lab, sub, on) in ORDER if k in fp["layers"]]
 
@@ -45,7 +46,8 @@ die_w, die_h = fp["die_um"][2], fp["die_um"][3]
 cfg = {
     "dieW": die_w, "dieH": die_h, "ufac": 1.0 / fp["u16per_um"],
     "layers": [{"k": k, "color": fp["layers"][k]["color"],
-                "kind": fp["layers"][k]["kind"], "on": on} for (k, _, _, on) in present],
+                "kind": fp["layers"][k]["kind"], "on": on,
+                "groups": fp["layers"][k].get("groups")} for (k, _, _, on) in present],
     "macros": fp["macros"],
 }
 
@@ -165,8 +167,9 @@ html,body {{ margin:0; padding:0; width:100%; height:100%; min-height:100dvh;
 
 <div class="caption"><b>What you're looking at.</b> The metal layers of a working
 RISC-V core — dense logic in the centre, SRAM caches carved out as voids, routing
-fanning to the pads. Zoom in: individual wires resolve, crisp. The connectivity is
-machine-checked — all 41,287 two-pin nets connect, zero shorts.</div>
+fanning to the pads. Layers that <em>cross</em> don't touch — they only connect at a
+<b style="color:#ffc857">via</b> (the amber marks). Zoom in: individual wires and
+vias resolve, crisp. All 41,287 two-pin nets connect, zero shorts — machine-checked.</div>
 
 <div class="scale"><div class="bar" id="sbar"></div><span id="slabel">—</span></div>
 <div class="hint">drag to pan · scroll to zoom</div>
@@ -234,13 +237,27 @@ async function inflate(b64){{
       const S=LY[L.k]; if(!S.on) continue;
       const d=S.data;
       if(S.kind==='pt'){{                             // cells: faint dots
-        ctx.fillStyle=S.color;
+        ctx.fillStyle=S.color; ctx.globalAlpha=0.5;
         const r=Math.max(1, 0.5*scale*dpr);
-        ctx.globalAlpha=0.5;
         for(let i=0;i<d.length;i+=2){{
           const x=d[i]*ufac, y=d[i+1]*ufac;
           if(x<vx0||x>vx1||y<vy0||y>vy1) continue;
           ctx.fillRect(sx(x)-r/2, sy(y)-r/2, r, r);
+        }}
+        ctx.globalAlpha=1; continue;
+      }}
+      if(S.kind==='via'){{                            // vias: markers, midpoint colour per layer-pair
+        if(scale<1.6) continue;                       // only resolve when zoomed in (else a haze, and slow)
+        const r=Math.max(1.5, 0.11*scale*dpr);
+        ctx.globalAlpha=0.95;
+        const gs=S.groups||[{{start:0,count:d.length/2,color:S.color}}];
+        for(const G of gs){{
+          ctx.fillStyle=G.color; const end=(G.start+G.count)*2;
+          for(let i=G.start*2;i<end;i+=2){{
+            const x=d[i]*ufac, y=d[i+1]*ufac;
+            if(x<vx0||x>vx1||y<vy0||y>vy1) continue;
+            ctx.fillRect(sx(x)-r/2, sy(y)-r/2, r, r);
+          }}
         }}
         ctx.globalAlpha=1; continue;
       }}

@@ -114,12 +114,15 @@ def parse_power(def_path):
 
 def collect_segments(def_path):
     segs = defaultdict(list)          # layer -> list of (x1,y1,x2,y2)
+    vias = []                         # (x,y) points where the route changes layer
     for kind, d in routecheck.parse_nets(def_path):
         if kind != "NET":
             continue
         for layer, p1, p2 in d["wires"]:
             segs[layer].append((p1[0], p1[1], p2[0], p2[1]))
-    return segs
+        for la, lb, pt in d["vias"]:
+            vias.append((la, lb, pt[0], pt[1]))
+    return segs, vias
 
 
 def _draw_segments(a, segs, die, scale, thick=0):
@@ -195,7 +198,7 @@ def rasterize(segs, power_segs, cell_xy, die):
     return W, H, out
 
 
-def export_segments(segs, power, cell_xy, die, u16per_um):
+def export_segments(segs, power, cell_xy, vias, die, u16per_um):
     """Write a gzipped uint16 blob per layer — the vector data the browser draws
     crisply on a canvas. Coordinates in µm scaled to uint16 (≈55 nm/unit over this
     die). Manhattan only; a segment stored as (x1,y1,x2,y2). cells as (x,y) points."""
@@ -230,6 +233,29 @@ def export_segments(segs, power, cell_xy, die, u16per_um):
         for (cx, cy) in cell_xy:
             pts += [q(cx - x0), q(cy - y0)]
         dump("cells", pts, "#3a4152", "pt", len(cell_xy))
+    if vias:
+        # group by layer pair; colour each via the midpoint of its two layers, so a
+        # via shows WHICH layers it bridges (L1M1 grey-blue, M1M2 blue+red, …)
+        from collections import defaultdict as _dd
+        groups = _dd(list)
+        for (la, lb, vx, vy) in vias:
+            groups[(la, lb)].append((vx, vy))
+        pts, gmeta, off = [], [], 0
+        for (la, lb) in sorted(groups):
+            g = groups[(la, lb)]
+            for (vx, vy) in g:
+                pts += [q(vx - x0), q(vy - y0)]
+            ca, cb = LAYER_COLOR.get(la, (200, 200, 200)), LAYER_COLOR.get(lb, (200, 200, 200))
+            mid = tuple((ca[i] + cb[i]) // 2 for i in range(3))
+            gmeta.append({"pair": f"{la}-{lb}", "start": off, "count": len(g),
+                          "color": f"#{mid[0]:02x}{mid[1]:02x}{mid[2]:02x}"})
+            off += len(g)
+        b = np.asarray(pts, dtype="<u2").tobytes()
+        import gzip as _gz
+        (OUTDIR / "vias.bin.gz").write_bytes(_gz.compress(b, 9))
+        meta["vias"] = {"bin": "vias.bin.gz", "color": "#c9a24a", "n": len(vias),
+                        "kind": "via", "groups": gmeta,
+                        "bytes": (OUTDIR / "vias.bin.gz").stat().st_size}
     return meta
 
 
@@ -239,10 +265,10 @@ if __name__ == "__main__":
     dw, dh = (die[2] - die[0]) / 1000, (die[3] - die[1]) / 1000
     print(f"die {dw:.0f} x {dh:.0f} um, {len(cell_xy):,} cells, {len(macros)} macros")
     power = parse_power(str(ROUTED_DEF))
-    segs = collect_segments(str(ROUTED_DEF))
-    print("signal segs/layer:", {k: len(v) for k, v in segs.items()}, "power:", len(power))
+    segs, vias = collect_segments(str(ROUTED_DEF))
+    print("signal segs/layer:", {k: len(v) for k, v in segs.items()}, "power:", len(power), "vias:", len(vias))
     u16per_um = 65535.0 / max(dw, dh)     # uniform scale, both axes fit uint16
-    layers = export_segments(segs, power, cell_xy, die, u16per_um)
+    layers = export_segments(segs, power, cell_xy, vias, die, u16per_um)
     fp = {"die_um": [0, 0, dw, dh], "u16per_um": u16per_um,
           "macros": [{"label": MACRO_KIND.get(m[3], m[3]), "x": (m[1]-die[0])/1000,
                       "y": (m[2]-die[1])/1000, "w": MACRO_SIZE.get(m[3], (100, 100))[0],
