@@ -12,6 +12,41 @@ This chapter also owns a piece of honesty about [01](01-topology-preservation.md
 
 The layout implements the intended netlist: `Ext(M(A)) ≅ N_intended`, an isomorphism of labelled graphs.
 
+## Place and route, and the certificate that replaces monolithic LVS
+
+The statement above is LVS *as an independent oracle*: throw away how the layout was made, read the circuit back out of the polygons, and compare. That is the right picture when the layout is an inherited artifact of unknown provenance. Here it is not — **the layout is generated from the netlist by a program this repository runs** — and that changes the cheapest sound architecture. For the stages of the generator that are *deterministic* we validate the program once; for the stages that *search* we extract a certificate from the check the search already performs on the configuration it accepts. Re-deriving the whole circuit from silicon to compare against the netlist is redundant work when the netlist is the generator's own input.
+
+**What place and route are.** The netlist is a graph — cells, and which pins share a net — with no geometry. Two stages give it geometry.
+
+*Placement* assigns every cell instance a location and orientation in the standard-cell rows: the netlist's 203,027 instances become 203,027 `COMPONENTS` in the DEF, each stamped with `(x, y, orient)`. It changes nothing logical — same instances, same nets, same incidence — placement only *decorates* the graph with coordinates. It is a search (minimise wirelength and congestion, meet timing) but a connectivity-preserving one.
+
+*Routing* assigns every net a set of metal wires and vias that physically join its pins: the netlist's nets become 67,449 `NETS` in the DEF, each carrying geometry. This is where connectivity is genuinely *decided* — the router chooses which metal, on which layer, through which vias, realises the net — and its acceptance criterion is exactly two properties: every net's pins connected (no **opens**), no two nets' metal touching (no **shorts**).
+
+A single net makes it concrete. In the routed DEF:
+
+```
+- _000000_ ( _111026_ D ) ( _053306_ X ) + USE SIGNAL
+  + ROUTED met1 ( 2169590 1965370 ) ( 2174190 * )
+  NEW li1 ( 2174190 1965370 ) L1M1_PR_MR
+  NEW li1 ( 2169590 1965370 ) L1M1_PR_MR ;
+```
+
+The netlist says only *"net `_000000_` joins the output pin `X` of cell `_053306_` to the input pin `D` of cell `_111026_`"* — an edge, no geometry. Placement put `_053306_` near (2.1696, 1.9654) mm and `_111026_` about 4.6 µm to its right. Routing then chose the physical wire: a li1→met1 via at each pin (`L1M1_PR_MR`), and a met1 segment from x = 2.16959 to x = 2.17419 mm at y = 1.96537 mm joining them. That three-shape path *is* the connection. The `NETS` section is 67,449 such witnesses (coordinates are integer nanometres).
+
+**The decomposition.** Read this way, `RTL → GDS` is a pipeline of stages, each with its own certificate:
+
+| stage | kind | certificate |
+|---|---|---|
+| RTL → netlist (synthesis) | search | combinational equivalence ([L3/04](../L3-netlist-equivalence/04-equivalence-certificates.md)) |
+| netlist → placement | search | *connectivity-preservation* (a deterministic invariant: same instances, same nets) + placement legality |
+| placement → routing | search | *connectivity + isolation* — the routed-DEF `NETS`, re-verifying no-opens and no-shorts |
+| (place + route) → GDS | **deterministic** | validate the streamout program: `GDS = f(DEF, cell masters)` |
+| cell masters ⊨ function | finite library | [L0/09](../L0-device-physics/09-cut-discipline.md) + per-master cell-LVS |
+
+Monolithic LVS — re-extract the whole 362 MB GDS and isomorphism-check it — is then *unnecessary*, and the extraction machinery of this chapter narrows to where it is still load-bearing: the finite cell library (each master's polygons ⊨ its CDL, amortised once — the extraction theory below), and the validation of the streamout program (which assembles the GDS deterministically from the DEF and the placed masters). The only genuinely *decided* connectivity in the whole flow is the routing, and the router already computed its witness and checked it — the flow runs `checker-disconnectedpins` (no opens) and `checker-trdrc` (no shorts; `ChipTop.drc` is empty). Passing those *is* the connectivity certificate; the L1 obligation becomes to re-verify that witness with a small independent checker rather than to re-derive the circuit from silicon.
+
+This is the same search-vs-certificate split [L3/04](../L3-netlist-equivalence/04-equivalence-certificates.md) makes for SAT — the tool stays an untrusted heuristic search; trust lives in a small checker of the witness it emits — pushed down to place and route. The extraction map that follows is now scoped to the two places it is genuinely needed, not to the chip.
+
 ## The extraction map
 
 Given a material distribution `M` ([00](00-layout-object.md)):
@@ -73,10 +108,14 @@ So the difficulty is **not** the isomorphism. It is that `Ext` must be *well-def
 
 ## First experiments
 
-- Run `magic`/`netgen` LVS on `data/pdk/inv_1.gds` against its schematic and read the extracted device parameters. Two devices expected; check `W`, `L` against the measured geometry (poly 0.430 wide over diff 0.670 × 2.250).
-- Enumerate which of E1's edge cases actually occur in the SKY130 HD library. If none do, the well-definedness obligation shrinks to a short list of excluded patterns.
+The generator decomposition reorders these. The chip-level connectivity certificate is the **routing witness**, not a re-extraction, so the first build is a checker over the routed DEF's `NETS`: per net, build the segment+via adjacency graph, confirm it is one connected component touching exactly the net's pins (re-verifying `checker-disconnectedpins`), and confirm no two nets' geometry abut (re-verifying `checker-trdrc`), cross-checked against the netlist's net membership. Then the two lighter obligations: the placement connectivity-preservation invariant (the DEF's instances and nets are identical to the synthesis netlist — a diff; note `COMPONENTS 203027` already equals the post-route netlist's cell count), and the streamout validation (`GDS = f(DEF, masters)`).
+
+The extraction theory then applies only to the **library**, where it is cheap and finite:
+
+- Extract `inv_1` from its shipped GDS against its CDL. Two devices expected; check `W`, `L` against the measured geometry (poly 0.430 wide over diff 0.670 × 2.250). This is the cell-master half of the decomposition, and it composes with [L0/09](../L0-device-physics/09-cut-discipline.md)'s switch-level certificate on the same 437 cells.
+- Enumerate which of E1's edge cases occur in the SKY130 HD library. If none do, well-definedness shrinks to a short list of excluded patterns.
 - Attempt (D1)–(D3) on the same cell to size the device-level sandwich.
 
 ## Effort
 
-Small relative to the rest of L1 — the algorithms are standard and the checking is cheap. The cost is in E1's conventions and in the (D1)–(D3) gap above, neither of which is deep, but both of which have to be *decided* rather than discovered.
+Small relative to the rest of L1, and smaller than the monolithic framing suggested: the chip-level check is a witness-verifier over 67,449 routed nets (near-linear, no isomorphism search), and the extraction algorithms run only on the finite library. The cost is in E1's conventions and the (D1)–(D3) gap above, neither deep, both of which must be *decided* rather than discovered.

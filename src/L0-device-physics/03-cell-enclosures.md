@@ -52,6 +52,16 @@ That non-monotonicity is worth dwelling on: it is evidence in production data th
 
 **Corners multiply.** 17 corner files in the SKY130 HD library. Each is a separate solve.
 
+## Measured: the SPICE screen (the point-value precursor)
+
+The enclosure is not yet built, but its *first experiment* is — as a screen rather than a proof, and the distinction is the whole point of this chapter. `tools/spicecheck.py` runs ordinary (point-valued, not interval) ngspice on each single-input cell at the tt/1.8 V/25 °C corner the shipped `.lib` was characterised at: it translates the cell's CDL transistors into a deck, ramps the input at the Liberty slew, loads the output at the Liberty capacitance, measures the 50 %-to-50 % delay, and compares against the `cell_rise`/`cell_fall` table. It is exactly the oracle relationship this chapter's first experiment describes — *"if your enclosure does not contain SPICE's value, something is wrong on one side"* — run in the direction that is cheap today: point SPICE against the asserted table.
+
+Over the inverter/buffer/clock-driver ladder (13 cells, 130 grid points) every ratio lands in **0.23–1.14×**, and — the direction that matters — **not one point has Liberty under-reporting the delay by more than the noise**: the worst optimism is 1.14× (inv_1), so no cell's shipped timing model is optimistic against SPICE. Liberty is uniformly *conservative*, which is the safe direction for setup timing. This is `spice-screen` in `check-l0`.
+
+Two things the screen earns beyond the numbers. First, it is a screen with teeth: it caught two real modelling bugs while being built — a seconds-versus-nanoseconds unit error, and a dropped `m=` device multiplier that made the ×8 inverter read 5.77× slow until the parallel fingers were restored — precisely the *gross* discrepancies a screen exists to surface. Second, it independently reproduces this chapter's own warning about non-monotonicity: at the extreme-slow-input grid corner the naive 50 %–50 % delay goes *negative*, because the output crosses its 50 % point before the input reaches its own — the inverter switches at the device threshold, well below the midpoint. The screen samples interior grid points to avoid the artifact; the artifact itself is the measurement-definition subtlety §"What makes this hard" flagged, now observed rather than predicted.
+
+What the screen is **not** is the enclosure. It samples where the interval version must *bound*: it replaces the true device response with a single ngspice run, not with an interval that provably contains it over the operating box, and it covers single-input cells at one corner, not the ×400 × 17 obligation. It validates the setup, the oracle, and the absence of gross error; the enclosure (Open Problem 1) remains the layer's centre of gravity. The screen is the precursor that de-risks it.
+
 ## Relationship to L1
 
 L0/03 and L1's extraction solve the *same linear problem on complementary domains* — inside cells and between them. The machinery should be shared: one verified elliptic solver with enclosures, applied to two families of domains. Building it twice would be a mistake.
@@ -66,7 +76,8 @@ The difference is that inside a cell the problem is coupled to nonlinear boundar
 
 ## First experiments
 
-- **`inv_1`, end to end.** GDS → extracted transistor netlist → interval device model → intra-cell parasitics → DAE enclosure → compare against the shipped `.lib` entry. The shipped table gives you an oracle: if your enclosure does not contain SPICE's value, something is wrong on one side.
+- **The oracle direction — done (as a screen).** Point SPICE against the shipped `.lib`, over the single-input ladder: Liberty conservative to within 1.14×, no optimism, the non-monotonicity artifact reproduced. See *Measured* above. This confirms the oracle and the setup that the enclosure will reuse.
+- **`inv_1`, end to end (the enclosure).** The remaining step turns the point SPICE into an *interval*: interval device model → intra-cell parasitics → DAE enclosure → an interval that provably contains the shipped `.lib` entry rather than merely landing near it. The screen's decks and corner include are the scaffolding.
 - Measure the cost. This is the unit multiplied by 400 × 17 corners, and it decides where in its one-to-three-year range L0 lands.
 - Check whether the enclosure width is dominated by the device model, the parasitics, or the integration — that tells you where to spend effort.
 

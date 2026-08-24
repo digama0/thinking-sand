@@ -33,7 +33,19 @@ This is exactly why cuts are legitimate only at CCC boundaries: only there is si
 
 **C3 — bistables are CCC-internal.** Every cycle in the cell's CCC graph must lie inside one declared sequential element. A cycle spanning CCCs is an unintended latch or oscillator. This is what makes [04](04-lumping-composition.md)'s claim — "every bistable loop is internal to a component" — a checked fact rather than a hope.
 
-All three need **extracted transistor netlists** for the library, the same extraction [03](03-cell-enclosures.md) requires. That dependency, not the algorithms, sets the cost.
+All three need transistor netlists for the library. The chapter long assumed this meant *extraction* (recover the netlist from each cell's GDS) and treated that as the gating cost. It does not: **the PDK ships the transistor netlists directly** — `sky130_fd_sc_hd.cdl`, one `.SUBCKT` per cell, the same schematic LVS checks the layout against. C1–C3 read that file; no extraction stands between the obligation and the data.
+
+## Measured: C1–C3 over the whole library
+
+`tools/celltopo.py` runs the three checks over all 437 cells, and `check-l0` carries the result as `ccc` and `v1a-tristate`.
+
+**C1 (CCC structure)** is computed by union-find over source/drain edges with the power rails excluded as connectors — each channel-connected component is one switching island, and the islands form a DAG under gate-terminal edges (for combinational cells) or contain a cycle (for storage).
+
+**C2 (PUN/PDN duality)** is checked not as an abstract graph-duality test but *against the Liberty function the digital tools actually trust*. For each input assignment the checker evaluates the switch network at the level of individual transistors (nMOS closed when its gate is 1, pMOS when 0), asks whether the output node is pulled to exactly one rail, and compares the resulting truth table to the cell's `function` attribute. "Exactly one rail for every input" is duality made operational; agreement with Liberty ties it to what synthesis assumed. **311 of the 437 cells are CERTIFIED this way, with zero function mismatches** — the transistor topology provably computes the Boolean function named in the library.
+
+**C3 (bistables are CCC-internal)** falls out of C1's island graph: a *cycle* in the CCC-dependency graph is feedback, hence storage. 98 cells are so classified — every flop and latch family (`dfxtp`, `dlclkp`, `sdfrtp`, …) plus the physical fillers that carry transistors but no logic — and in each the feedback lives inside the one cell, never spanning a cut. This is exactly what [04](04-lumping-composition.md) needs made a checked fact.
+
+The remaining 28 cells **FLOAT** — for some input no rail drives the output — and this is not a failure but the detection of Open Problem 3 below: they are precisely the non-static families (`einvn`/`einvp`/`ebufn` tri-states, the `*kapwr` always-on power-gated clock cells with a second rail, and `conb`/probe/spare specials). The partition is clean and exhaustive: 311 certified + 98 bistable + 28 non-static = 437, with no cell mis-sorted into the certified set (no certified cell carries a sequential or tri-state name). Classification is topological — from the CCC graph — not from the cell's name, so it is a check rather than a restatement of the library's own labelling.
 
 ## Where the other conditions are discharged
 
@@ -57,20 +69,17 @@ Two things this makes visible. The envelope is a genuinely cross-cutting concern
 
 ## Open problems
 
-1. **Formalise the cut licence**: signal flow between CCCs is unidirectional, therefore composition at CCC boundaries is sound. This is the theorem [04](04-lumping-composition.md) needs and currently assumes.
-2. Extract transistor netlists for the library and run C1–C3. Gated on the same extraction as [03](03-cell-enclosures.md).
-3. **Non-static-CMOS cells break C2 as stated.** The shipped design uses `einvn`/`einvp` (tri-state) and `conb` (constant generators), neither of which is a complementary pair. Enumerate the exceptions and give each its own contract — this is a small, bounded list, but it must be written down rather than assumed away.
+1. **Formalise the cut licence**: signal flow between CCCs is unidirectional, therefore composition at CCC boundaries is sound. This is the theorem [04](04-lumping-composition.md) needs and currently assumes — and the *only* remaining L0/09 obligation of substance, since C1–C3 now run. The switch-level checker establishes the premise (the islands and their gate-edge DAG) that this theorem quantifies over.
+2. ~~Extract transistor netlists and run C1–C3.~~ **Done** — over all 437 cells, from the shipped CDL (see *Measured*). The assumed extraction dependency was illusory.
+3. ~~Non-static-CMOS cells break C2.~~ **Resolved into a closed, checked list.** The 28 FLOAT cells are exactly the non-static families, and `v1a-tristate` asserts that set is closed — every logic cell is covered by the static-CMOS certificate and every exception is named, not assumed away. Each still wants its own terminal contract (a tri-state has a high-Z output state the digital model must carry), which is the remaining bounded work here.
 
-## First experiments
+## What is left
 
-- Extract `inv_1`, `nand2_1`, `dfxtp_1` and compute CCCs by hand. Three cells sizes the ×400 obligation and tests whether C2's duality check is as mechanical as it looks.
-- Check `dfxtp_1` against C3: its bistable should be exactly one CCC-internal cycle. If the decomposition does not show that cleanly, the cut discipline needs rethinking *before* it is relied on.
+The switch-level function certificate does *not* touch the analog side: it establishes that the transistor topology computes the right Boolean function, not that the physics stays in the digital regime (that the pulled rail actually wins, with margin, under the operating envelope). That is E1 / [03](03-cell-enclosures.md)'s job, and the two compose — [03](03-cell-enclosures.md)'s enclosure gives the voltages, this chapter gives the switching function they realise.
 
 ## Effort
 
-Gated on the library transistor extraction shared with [03](03-cell-enclosures.md). The algorithms are near-linear and the per-cell problems are tiny; the cost is entirely in getting ~400 extracted netlists into usable form.
-
-*(The "weeks, not years" claim in an earlier draft belonged to L3's netlist checks, not here — those are already done. See L3.)*
+The per-cell problems are tiny and near-linear, and they now run in seconds over the whole library, because the transistor netlists were shipped rather than extracted. What remains is the cut-licence theorem (open problem 1) and the per-cell tri-state contracts (open problem 3) — both bounded.
 
 ## Reading
 

@@ -12,6 +12,14 @@ The recovery strategy here is structural, not archaeological: **the build is our
 
 Exhibit `ρ`: a mapping between RTL state elements and netlist flops — a bijection up to `opt_dff`-eliminated constants and resizer cloning (1→many) — such that [04](04-equivalence-certificates.md)'s bisimulation can be cut at register boundaries. **Whether ρ exists is F5, the layer's single load-bearing unknown**, and it is decidable by experiment rather than by argument.
 
+## Resolved: ρ is readable straight off the netlist (F5)
+
+The experiment was run, and it did not need the instrumentation the plan below anticipated. The premise "synthesis mangles the names into meaningless serial numbers" is true of the flop **instance** names (`_04531_`) but false of what carries the register's identity: the flop's **Q-net**. yosys anonymises the instance but names the net the flop drives after the RTL hierarchical signal — `\system.tile_prci_domain.…frontend.icache.refillError`, `\buf_pc[3]`, and so on. Measured on the netlist of record, **10,873 of 10,915 flops (99.6 %)** carry the RTL register name on their Q-net. So ρ is not archaeology and not a tool patch: it is a hypothesis *readable from the shipped artifact*, and the 42-flop residue (plus any constant-folded or merged register) is exactly the enumerated-deviation set, settled by the equivalence check that consumes ρ.
+
+And it is not merely readable but *usable*: [04](04-equivalence-certificates.md)'s equivalence run matched RTL to netlist **by name alone, with no hint file**, and the matcher paired cones only where a name on each side corresponds — which is ρ recovered and consumed in one step. This was confirmed at two scales: on a carved-out cone (`IBuf`, where all 53 flops matched by Q-net: `buf_pc`, `buf_data`, `nBufValid`, …) and on the whole chip (`equiv_make` paired 642 cones by name across the 61k-cell design). The check is `rho-recoverable` in `check-l3`.
+
+This downgrades F5 from *the layer's load-bearing unknown* to *settled in the affirmative*. What remains open is not ρ's existence but the equivalence proof that rides on it ([04](04-equivalence-certificates.md)), and the 42-flop residue's per-flop justification. The instrumentation programme below is no longer the primary route — the Q-nets already are the witness — but it survives as the way to certify the 42 anonymous flops and the polarity/constant deviations without leaning on the naming convention.
+
 ## Why only registers (and ports) need correspondence
 
 The equivalence needs bit-level correspondence at exactly two places: **ports** (preserved by construction — synthesis cannot rename or drop them) and **state elements**. Internal nets need *none* — internal restructuring is precisely what combinational equivalence checking absorbs, and it is where ABC does all its work. So the entire gap between RTL and netlist reduces to one question: do the flops correspond?
