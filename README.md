@@ -10,7 +10,7 @@
 
 **What this is.** Between "my program ran correctly" and "electrons obey Maxwell's equations" stands a tower of trust: the instruction set means what its manual says; the processor implements the instruction set; the netlist computes what the RTL describes; the digital story the netlist tells is what the analog circuit actually settles to; the circuit is what the geometry realises; the geometry is what the fab printed; and the transistors do what the device models claim. Industrial practice verifies one or two storeys of this tower and takes the rest on faith — reasonably, but the faith is unaudited. This repository is a scoping study for auditing *all of it*: what it would take to produce a machine-checked proof that one specific, physical, purchasable chip runs its programs correctly, starting from field equations over the silicon and ending at the instruction set, with every claim that cannot be a theorem recorded, classified, and priced in an explicit ledger.
 
-**What it is not**: the proof itself. Carrying it out is a decade-scale project; the deliverable here is the map — for each of eight layers, what the theorem is, how it would be proved, what it rests on, and what is genuinely unknown. Paper-length per layer, book-length overall. The organising principle: with unbounded proof capacity, everything merely hard collapses to time, and what remains — the assumptions no proof can reach — *is* the result. That ledger is [Axioms](src/axioms.md). The study is grounded throughout in the shipped artifacts of a chip that has actually been fabricated; the numbers measured off them, including a few genuine gaps found in the shipped design, are in [Findings](src/findings.md).
+**What it is not**: the proof itself. Carrying it out is a decade-scale project; the deliverable here is the map — for each of eight layers, what the theorem is, how it would be proved, what it rests on, and what is genuinely unknown. Paper-length per layer, book-length overall. The organising principle: with unbounded proof capacity, everything merely hard collapses to time, and what remains — the assumptions no proof can reach — *is* the result. That ledger is [Axioms](src/axioms.md). The study is grounded throughout in the artifacts the open flow produces for a real design — regenerated from pinned sources rather than inherited, for a core that has itself been fabricated dozens of times; the numbers measured off them, including a few genuine gaps found, are in [Findings](src/findings.md).
 
 **Where to read**: the [introduction](src/introduction.md) — history, context, the target, and the layer tour — is the front page of the rendered book; [overview.md](src/overview.md) is the mathematical content, the top-level statement and how the eight layers compose into it. This file covers project structure and tooling. Unfamiliar terms are in the [glossary](src/glossary.md).
 
@@ -18,15 +18,11 @@ The framing throughout is **validation of an existing design**, not design of a 
 
 ## Target
 
-**[Caravel](https://github.com/efabless/caravel) on [SKY130](https://github.com/google/skywater-pdk), as shipped — the [VexRiscv](https://github.com/SpinalHDL/VexRiscv)/LiteX management core.**
+**[Chipyard](https://github.com/ucb-bar/chipyard)'s `TinyRocketConfig` on [SKY130](https://github.com/google/skywater-pdk), hardened by the flow in this repository.**
 
-Caravel is an open-source SoC *harness* — fixed pad frame, management core, RAM, and a user area — fabricated repeatedly on SkyWater's open 130 nm process. Chosen because the full chain is open (RTL, SDC, gate netlist, DEF, GDS, timing reports, tool version pins) on an open PDK, in a chip that physically exists. That intersection is narrow: Caravel and [Tiny Tapeout](https://tinytapeout.com) are approximately all of it.
+The processor is [**Rocket**](https://github.com/chipsalliance/rocket-chip) — the original RISC-V implementation, begun at Berkeley alongside the ISA itself, and the lineage core of the ecosystem (commercial RISC-V cores descend from it; it has been fabricated dozens of times). The `TinyRocketConfig` is a single 5-stage in-order **RV32IMAC** core with machine and user modes and physical memory protection, a 4 KiB instruction cache, a 16 KiB tightly-integrated data memory, a [**TileLink**](https://github.com/chipsalliance/tilelink) interconnect, a standard RISC-V debug module reached over JTAG, CLINT and PLIC interrupt controllers, and a UART — with off-chip access carried by a serialised TileLink port at the pads and the clock supplied by the board (no on-die PLL). Chosen because the full chain is open and *regenerable* — Chisel RTL through FIRRTL, synthesis, place-and-route, GDS, timing and constraints — on an open PDK, for a realistic core rather than a toy. **Simplicity is not the goal, realism is**: the costs are recorded where they bite (machine-emitted SystemVerilog from a three-stage compiler pipeline; a pipeline and a cache in the L5 refinement proof; generators whose semantics live in their implementation) and priced rather than designed away.
 
-The core inside the pinned artifacts is **VexRiscv in its `MinDebugCache` configuration** — a pipelined RV32I core with an instruction cache, machine-mode CSRs, and a debug unit, generated by [SpinalHDL](https://github.com/SpinalHDL/SpinalHDL) and integrated by a [LiteX](https://github.com/enjoy-digital/litex)-generated SoC; the identification from the netlist's own plugin registers is finding F7, pinned by the checkers. [caravel_mgmt_soc_litex](https://github.com/efabless/caravel_mgmt_soc_litex) also ships [picorv32](https://github.com/YosysHQ/picorv32) as a configuration option — hand-written and far friendlier to invariant authoring — but the fabricated netlist is the VexRiscv build, and **the target follows the silicon**: simplicity is not the goal, realism is. The costs are priced where they bite (machine-emitted Verilog with mangled names; a pipeline and a cache in L5; no written-down IR semantics for the generators); picorv32 stays pinned as the comparison core.
-
-The flow that produced the shipped artifacts is [OpenLane](https://github.com/The-OpenROAD-Project/OpenLane) ([Yosys](https://github.com/YosysHQ/yosys) for synthesis, [OpenROAD](https://github.com/The-OpenROAD-Project/OpenROAD) for place-and-route, [Magic](http://opencircuitdesign.com/magic/) and [netgen](http://opencircuitdesign.com/netgen/) for DRC/LVS), pinned to exact commits — see [Findings](src/findings.md#toolchain-provenance).
-
-**Alternative worth keeping live: [iCE40](https://github.com/YosysHQ/icestorm) FPGA ([iCEBreaker](https://github.com/icebreaker-fpga/icebreaker)) running [picosoc](https://github.com/YosysHQ/picorv32/tree/main/picosoc)** — the reference SoC bundled with picorv32: the same core plus an SPI-flash execute-in-place controller, a UART and block RAM, and small enough to fit the fabric. Deletes L1 entirely — no extraction, DRC, OPC or litho model, because the vendor ran the geometric stack once and the result is a finite, *empirically testable* arc table. Weaker claim (someone else's silicon, plus an opaque configuration engine), much shorter axiom list, and a complete chain that could actually be finished.
+The design side is the open stack the hardware-research community has consolidated around: [**Chisel**](https://www.chisel-lang.org/) (a Scala-embedded HDL) elaborates to [**FIRRTL**](https://github.com/chipsalliance/firrtl-spec), which [**CIRCT**](https://github.com/llvm/circt)'s `firtool` lowers to SystemVerilog; [**Hammer**](https://github.com/ucb-bar/hammer) drives [**Yosys**](https://github.com/YosysHQ/yosys) for synthesis and [**OpenROAD**](https://github.com/The-OpenROAD-Project/OpenROAD) for place-and-route, with [**Magic**](http://opencircuitdesign.com/magic/), [**KLayout**](https://www.klayout.de/) and [**Netgen**](http://opencircuitdesign.com/netgen/) for the geometric and connectivity signoff, and on-chip memories from the open [**SRAM22**](https://github.com/rahulk29/sram22) generator. Two hardening runs are kept: one on OpenRAM-style macros through librelane, and `rocket-sram22` — the SRAM22 build that is the flow of record. Every input is pinned by commit and checksum; every artifact this study measures (RTL, netlist, GDS geometry, timing reports, constraint files) is regenerated by the flow — see [Data provenance](src/data-provenance.md).
 
 ## Repository map
 
@@ -68,15 +64,13 @@ tools/install-toolchain.sh --only sta    # just OpenSTA (apt + source build)
 
 Installs yosys/verilator/iverilog/SymbiYosys (OSS CAD Suite), `riscv-none-elf-gcc`, `sbt`, `mdbook` and OpenSTA into `~/.local/thinking-sand` (override with `--prefix`), then `source <prefix>/env.sh`. **Versions are pinned and sha256-verified** for the same reason the data SHAs are: a Findings number produced by a floating tool is a number nobody can reproduce. Four of the five groups are upstream prebuilt tarballs and need no root; only OpenSTA is built from source, mirroring its own `Dockerfile.ubuntu24.04`. Installing a tool removes a precondition — it does not discharge an obligation, and the scoreboard rows stay `TODO` until a checker uses it.
 
-### Fetch the design artifacts — [`tools/fetch-data.sh`](tools/fetch-data.sh)
+### Generate the design artifacts — [`tools/build-rocket.sh`](tools/build-rocket.sh)
 
 ```sh
-tools/fetch-data.sh [all|small|caravel|checks|mgmt|pdk]
+tools/build-rocket.sh          # elaborate TinyRocketConfig: Chisel → FIRRTL → SystemVerilog
 ```
 
-~490 MB into `data/`, which is gitignored. **Refs are pinned commit SHAs, not branches** — Findings quotes exact byte counts, instance counts and Liberty table values from these files, so a floating ref would silently invalidate the documents. `small` skips the two large binaries (~1 MB total) and is enough for most of the analysis.
-
-If you deliberately move to newer upstream: bump the SHA in [the script](tools/fetch-data.sh), re-run, **and re-derive Findings** — never one without the other.
+**Nothing is fetched that can be generated.** `build-rocket.sh` elaborates the RTL cone; the physical run under [`flow/rocket-sram22/`](flow/rocket-sram22) hardens it through synthesis, place-and-route, and signoff to GDS. Every input is a pinned commit or checksum — [Data provenance](src/data-provenance.md) enumerates them (Chipyard, `firtool` 1.75.0, SRAM22, Hammer, the SKY130 PDK via ciel, riscv-opcodes). **Refs are pinned SHAs, not branches** — Findings quotes exact instance counts, census numbers and Liberty values off the generated artifacts, so a floating pin would silently invalidate them. If you bump a pin: re-run the flow, re-run the checkers, **and re-derive Findings** — never one without the other.
 
 ### The layer scoreboards — `tools/check-l0.py` … `check-l7.py`
 
@@ -87,26 +81,26 @@ tools/check-all.py --list    # the obligation census without running anything
 tools/check-all.py --md      # the scoreboard as a book page
 ```
 
-**The executable table of contents of each layer's obligations.** Every obligation the book states appears in its layer's checker exactly once: as a running check (`PASS`), a check confirming a recorded adverse finding (`FINDING` — expected, e.g. the failing signoff corners), a documented stub (`TODO`, with what it is blocked on named), or an axiom-register entry no program can reach (`EXTERN`). `FAIL` means the shipped data contradicts something recorded — the checkers are also regression tests on Findings itself, and have already corrected it twice (the L4 construct census, the macro count). This is the working surface of the current phase: checkers, not proofs. **The rendered book embeds the live verdicts**: CI fetches the pinned data (`tools/fetch-data.sh checks`, ~40 MB — the checkers' inputs, no GDS/DEF), runs the suite, and `build-book.sh` writes `tools/check-all.py --md` into the book's [Scoreboard appendix](src/SUMMARY.md), so the published page reports the same commit it was built from.
+**The executable table of contents of each layer's obligations.** Every obligation the book states appears in its layer's checker exactly once: as a running check (`PASS`), a check confirming a recorded adverse finding (`FINDING` — expected, e.g. the failing signoff corners), a documented stub (`TODO`, with what it is blocked on named), or an axiom-register entry no program can reach (`EXTERN`). `FAIL` means the shipped data contradicts something recorded — the checkers are also regression tests on Findings itself, and have already corrected it twice (the L4 construct census, the macro count). This is the working surface of the current phase: checkers, not proofs. **The rendered book embeds the live verdicts**: `build-book.sh` runs the suite over the generated flow artifacts and writes `tools/check-all.py --md` into the book's [Scoreboard appendix](src/SUMMARY.md), so the published page reports the checker results of the same commit it was built from.
 
 ### Structural checks on the netlist — [`tools/netgraph.py`](tools/netgraph.py)
 
 ```sh
-tools/netgraph.py data/caravel/gl_caravel_core.v
+tools/netgraph.py flow/rocket-sram22/runs/gds3/06-yosys-synthesis/ChipTop.nl.v
 ```
 
-7.5 s over 275,608 instances. Runs W1 (one driver per net), W2 (no floating reads), W3 (acyclicity), W4 (physical-cell inertness) — L3's well-formedness obligations, and the licence for its 85% instance deletion.
+Runs W1 (one driver per net), W2 (no floating reads), W3 (acyclicity), W4 (physical-cell inertness) — L3's well-formedness obligations — over the 61,360-cell synthesis netlist (and the 203,027-cell post-route netlist, where two-thirds is physical fill). Driven by `check-l3.py`; the new `routecheck.py` re-verifies the router's no-opens/no-shorts witness from the routed DEF.
 
-**It exits non-zero on a pin name it does not recognise rather than guessing a direction.** A misclassified output silently turns real contention into a clean bill of health, so the table of 43 pin directions is declared, not inferred. Re-pointing it at a different cell library is therefore a deliberate act.
+**It exits non-zero on a pin name it does not recognise rather than guessing a direction.** A misclassified output silently turns real contention into a clean bill of health, so the pin-direction table (`sky130_fd_sc_hd` cells plus the SRAM22 macro pins) is declared, not inferred. Re-pointing it at a different cell library is a deliberate act.
 
 ### GDS inspection — [`tools/gdsdump.py`](tools/gdsdump.py), [`tools/bbox.py`](tools/bbox.py)
 
 ```sh
-tools/gdsdump.py data/pdk/inv_1.gds     # record census, layers, elements, UNITS
-tools/bbox.py    data/pdk/inv_1.gds     # per-layer bounding boxes in µm
+tools/gdsdump.py <file>.gds     # record census, layers, elements, UNITS
+tools/bbox.py    <file>.gds     # per-layer bounding boxes in µm
 ```
 
-Pure-Python GDSII record parsers — the format is simple enough that a dependency isn't worth it, and reading the bytes directly is how several Findings entries were established.
+Pure-Python GDSII record parsers — the format is simple enough that a dependency isn't worth it, and reading the bytes directly is how several Findings entries were established. For the cell-level geometry behind the [die explorer](src/explorer.md), `tools/extract-cells.py` pulls per-master polygons from the PDK GDS with `gdstk`.
 
 ### Build the book — [`tools/build-book.sh`](tools/build-book.sh)
 
@@ -120,15 +114,15 @@ The book's sources live in [`src/`](src/overview.md) (the conventional mdBook la
 
 **The current working phase is checkers, not proofs.** The near-term deliverables are correct programs that go over the shipped artifacts and validate what the designers (and our theorem statements) claim — each checker the executable form of a future proof obligation. Proof-kernel integration and the choice of proof language are deliberately deferred; nothing below requires them.
 
-Three cheap, high-information experiments. Each is weeks rather than years, and each tells you whether the layer above is tractable before you invest in it.
+Several of the cheapest experiments are now done and live in the scoreboard: the flow is reproduced (it *is* the flow of record, so the register correspondence F5 is settled — recoverable straight from the netlist's Q-nets); `celltopo.py` certifies every combinational cell's transistors compute its Liberty function; `spicecheck.py` screens the Liberty delays against SPICE; the scoped CEC closes RTL≡netlist on a real cone; and `routecheck.py` re-verifies the router's no-opens/no-shorts witness. What remains, cheap first:
 
-1. **Reproduce the synthesis** (L3). Versions are pinned exactly. Reproduce the shipped netlist and you stop *inferring* what the tools did and start knowing — and the register-correspondence witness (F5) falls out for free. Failure to reproduce is itself a finding worth having early.
+1. **The decoder partition** (L6). Diff the generated Rocket decoder's legal instruction set against the standard's machine-readable encodings ([riscv-opcodes](https://github.com/riscv/riscv-opcodes)), both widths — where implementation and spec agree, and where the unspecified-behaviour "choice register" lives.
 
-2. **Classify the 159 SDC exceptions** (L2). 112 `set_false_path`, 45 `set_case_analysis`, 2 `set_clock_groups`, zero multicycle. Each trades safety for frequency and no tool checks any of them. The one place where a *negative* result — a real gap in fabricated silicon — is as publishable as a positive one.
+2. **The memory-map diff** (L7). The RTL's actual address decode against the generated device tree and per-device register maps — a three-way agreement check on where each device answers.
 
-3. **Confront the signoff report** (L2). Three of nine corners fail `in2reg` hold; one passes only modulo `max_tran`/`max_cap`. The bridge theorem's hypotheses are *not currently established* for this design as shipped, and determining whether the failures are all covered by justified exceptions is concrete and bounded.
+3. **The cell-master LVS** (L1). celltopo has the device→function half; the remaining half is extracting each of the ~125 masters' polygons from the GDS and checking them against the CDL — a finite, amortised obligation that composes with the routing witness to close L1's connectivity story.
 
-Within L0 and L1 specifically, the cheapest substantial entries are [L1/01](src/L1-geometry/01-topology-preservation.md) (the sandwich theorem — self-contained computational geometry, no analysis) and [L1/05](src/L1-geometry/05-geometric-checks.md) (G1–G6, near-linear checks gated only on extraction).
+Larger, if you want the irreducible content: the **L5 inductive invariant** — the one thing no tool produces and no lattice argument shortcuts — is where the refinement proof actually lives. And within L1, [L1/01](src/L1-geometry/01-topology-preservation.md) (the sandwich theorem — self-contained computational geometry) and [L1/05](src/L1-geometry/05-geometric-checks.md) (G1–G6, near-linear checks) stay cheap.
 
 
 ## Conventions
