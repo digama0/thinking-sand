@@ -44,12 +44,47 @@ MACRO_KIND = {                        # human label for the die map
     "sram22_512x32m4w8": "I-cache data · 512×32",
     "sram22_64x32m4w8": "I-cache tag · 64×32",
 }
+_PDK = "/project/thinking-sand-tools/pdks/pdk2/ciel/sky130/versions/8afc8346a57fe1ab7934ba5a6056ea8b43078e71/sky130A"
+LEF_DIRS = [f"{_PDK}/libs.ref/sky130_fd_sc_hd/lef", "/project/thinking-sand-tools/sram22_sky130_macros"]
+
+# friendly names for the common sky130_fd_sc_hd cell families (hover labels)
+FAMILY = {
+    "inv": "inverter", "buf": "buffer", "clkinv": "clock inverter", "clkbuf": "clock buffer",
+    "nand": "NAND", "nor": "NOR", "and": "AND", "or": "OR", "xor": "XOR", "xnor": "XNOR",
+    "mux": "mux", "a2": "AND-OR", "o2": "OR-AND", "a3": "AND-OR", "o3": "OR-AND",
+    "aoi": "AND-OR-invert", "oai": "OR-AND-invert", "maj": "majority", "fa": "full adder",
+    "ha": "half adder", "dfxtp": "D flip-flop", "dfrtp": "D flip-flop (reset)",
+    "dfstp": "D flip-flop (set)", "sdfxtp": "scan D flip-flop", "sdfrtp": "scan D flip-flop (reset)",
+    "dlxtp": "D latch", "dlrtp": "D latch (reset)", "dlclkp": "gated-clock latch",
+    "einv": "tri-state inverter", "ebuf": "tri-state buffer", "conb": "tie hi/lo",
+    "decap": "decap fill", "fill": "fill", "tap": "well tap", "diode": "antenna diode",
+    "fa_1": "full adder",
+}
+
+
+def friendly(master):
+    """Human label for a cell master, e.g. sky130_fd_sc_hd__nand2_1 -> 'NAND2 ×1'."""
+    if master.startswith("sram22"):
+        return MACRO_KIND.get(master, "SRAM macro")
+    base = master.split("__")[-1]              # nand2_1
+    import re as _re
+    m = _re.match(r"([a-z]+?)(\d*b?\d*)_(\d+)$", base)
+    stem = _re.sub(r"\d.*$", "", base)
+    fam = None
+    for key in sorted(FAMILY, key=len, reverse=True):
+        if base.startswith(key):
+            fam = FAMILY[key]; break
+    drive = base.rsplit("_", 1)[-1] if "_" in base else ""
+    label = base.replace("_", " ")
+    if fam:
+        return f"{fam} · {base}"
+    return base
 
 
 def parse_die_and_macros(def_path):
     die = None
     macros = []                       # (label, x, y, master, orient)
-    cell_xy = []                      # every COMPONENT origin (for density)
+    cells = []                        # (master, x, y, orient) for every COMPONENT
     with open(def_path, errors="replace") as f:
         insec = None
         for line in f:
@@ -66,14 +101,36 @@ def parse_die_and_macros(def_path):
                 inst, master = t[1], t[2]
                 xy = s[s.index("(") + 1:s.index(")")].split()
                 x, y = int(xy[0]), int(xy[1])
-                cell_xy.append((x, y))
+                orient = s.split(")")[1].split()[0]
+                cells.append((master, x, y, orient))
                 if "sram22_" in master:
-                    orient = s.split(")")[1].split()[0]
                     short = ".".join(inst.split(".")[-3:-1]) or inst
                     macros.append((short, x, y, master, orient))
             elif s.startswith("PINS"):
                 break
-    return die, macros, cell_xy
+    return die, macros, cells
+
+
+def parse_lef_sizes():
+    """{master: (w_um, h_um)} from the standard-cell + SRAM LEFs."""
+    import glob
+    sizes = {}
+    for d in LEF_DIRS:
+        for p in glob.glob(f"{d}/**/*.lef", recursive=True) + glob.glob(f"{d}/*.lef"):
+            cur = None
+            try:
+                for line in open(p, errors="replace"):
+                    s = line.strip()
+                    if s.startswith("MACRO "):
+                        cur = s.split()[1]
+                    elif s.startswith("SIZE ") and cur:
+                        t = s.split()
+                        sizes[cur] = (float(t[1]), float(t[3]))
+                        cur = None
+            except OSError:
+                pass
+    sizes.update(MACRO_SIZE)
+    return sizes
 
 
 def parse_power(def_path):
@@ -198,7 +255,10 @@ def rasterize(segs, power_segs, cell_xy, die):
     return W, H, out
 
 
-def export_segments(segs, power, cell_xy, vias, die, u16per_um):
+ORIENT_IDX = {"N": 0, "S": 1, "W": 2, "E": 3, "FN": 4, "FS": 5, "FW": 6, "FE": 7}
+
+
+def export_segments(segs, power, cells, vias, sizes, die, u16per_um):
     """Write a gzipped uint16 blob per layer — the vector data the browser draws
     crisply on a canvas. Coordinates in µm scaled to uint16 (≈55 nm/unit over this
     die). Manhattan only; a segment stored as (x1,y1,x2,y2). cells as (x,y) points."""
@@ -228,11 +288,26 @@ def export_segments(segs, power, cell_xy, vias, die, u16per_um):
             if sy1 == sy2 or sx1 == sx2:
                 quads += [q(sx1 - x0), q(sy1 - y0), q(sx2 - x0), q(sy2 - y0)]
         dump("power", quads, "#4a5163", "seg", len(quads) // 4)
-    if cell_xy:
-        pts = []
-        for (cx, cy) in cell_xy:
-            pts += [q(cx - x0), q(cy - y0)]
-        dump("cells", pts, "#3a4152", "pt", len(cell_xy))
+    if cells:
+        # per-cell record: (master_idx, x, y, orient_idx) as uint16; plus a master
+        # table (name, friendly label, footprint w/h in µm) — the ~125 unique cells.
+        mi = {}                                   # master -> index
+        table = []
+        for (master, cx, cy, orient) in cells:
+            if master not in mi:
+                mi[master] = len(table)
+                w, h = sizes.get(master, (0.46, 2.72))
+                table.append({"master": master, "friendly": friendly(master),
+                              "w": round(w, 3), "h": round(h, 3)})
+        rec = []
+        for (master, cx, cy, orient) in cells:
+            rec += [mi[master], q(cx - x0), q(cy - y0), ORIENT_IDX.get(orient, 0)]
+        b = np.asarray(rec, dtype="<u2").tobytes()
+        import gzip as _gz
+        (OUTDIR / "cells.bin.gz").write_bytes(_gz.compress(b, 9))
+        meta["cells"] = {"bin": "cells.bin.gz", "color": "#59667f", "n": len(cells),
+                         "kind": "cell", "masters": table,
+                         "bytes": (OUTDIR / "cells.bin.gz").stat().st_size}
     if vias:
         # group by layer pair; colour each via the midpoint of its two layers, so a
         # via shows WHICH layers it bridges (L1M1 grey-blue, M1M2 blue+red, …)
@@ -261,14 +336,15 @@ def export_segments(segs, power, cell_xy, vias, die, u16per_um):
 
 if __name__ == "__main__":
     OUTDIR.mkdir(parents=True, exist_ok=True)
-    die, macros, cell_xy = parse_die_and_macros(str(ROUTED_DEF))
+    die, macros, cells = parse_die_and_macros(str(ROUTED_DEF))
     dw, dh = (die[2] - die[0]) / 1000, (die[3] - die[1]) / 1000
-    print(f"die {dw:.0f} x {dh:.0f} um, {len(cell_xy):,} cells, {len(macros)} macros")
+    sizes = parse_lef_sizes()
+    print(f"die {dw:.0f} x {dh:.0f} um, {len(cells):,} cells, {len(macros)} macros, {len(sizes)} LEF sizes")
     power = parse_power(str(ROUTED_DEF))
     segs, vias = collect_segments(str(ROUTED_DEF))
     print("signal segs/layer:", {k: len(v) for k, v in segs.items()}, "power:", len(power), "vias:", len(vias))
     u16per_um = 65535.0 / max(dw, dh)     # uniform scale, both axes fit uint16
-    layers = export_segments(segs, power, cell_xy, vias, die, u16per_um)
+    layers = export_segments(segs, power, cells, vias, sizes, die, u16per_um)
     fp = {"die_um": [0, 0, dw, dh], "u16per_um": u16per_um,
           "macros": [{"label": MACRO_KIND.get(m[3], m[3]), "x": (m[1]-die[0])/1000,
                       "y": (m[2]-die[1])/1000, "w": MACRO_SIZE.get(m[3], (100, 100))[0],

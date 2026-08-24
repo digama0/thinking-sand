@@ -47,7 +47,8 @@ cfg = {
     "dieW": die_w, "dieH": die_h, "ufac": 1.0 / fp["u16per_um"],
     "layers": [{"k": k, "color": fp["layers"][k]["color"],
                 "kind": fp["layers"][k]["kind"], "on": on,
-                "groups": fp["layers"][k].get("groups")} for (k, _, _, on) in present],
+                "groups": fp["layers"][k].get("groups"),
+                "masters": fp["layers"][k].get("masters")} for (k, _, _, on) in present],
     "macros": fp["macros"],
 }
 
@@ -129,9 +130,18 @@ html,body {{ margin:0; padding:0; width:100%; height:100%; min-height:100dvh;
 .scale .bar {{ height:6px; border:1px solid var(--dim); border-top:none; margin-bottom:5px; }}
 .hint {{ position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:10;
   font:400 11.5px var(--mono); color:var(--faint); pointer-events:none; opacity:.85; }}
-.caption {{ position:fixed; right:22px; top:22px; z-index:10; max-width:264px; text-align:right;
-  font:400 11.5px var(--sans); color:var(--dim); line-height:1.5; }}
+.caption {{ position:fixed; right:20px; top:20px; z-index:10; max-width:250px; text-align:left;
+  font:400 11.5px var(--sans); color:var(--dim); line-height:1.5;
+  background:var(--panel); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line); border-radius:12px; padding:13px 15px;
+  box-shadow:0 20px 60px -22px #000; }}
 .caption b {{ color:var(--ink); font-weight:600; }}
+#tip {{ position:fixed; z-index:20; display:none; pointer-events:none;
+  background:var(--panel); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line); border-radius:8px; padding:7px 10px;
+  box-shadow:0 10px 30px -10px #000; max-width:220px; }}
+#tip b {{ display:block; font:600 12px var(--mono); color:var(--ink); }}
+#tip span {{ display:block; margin-top:2px; font:400 10.5px var(--mono); color:var(--dim); }}
 @media (max-width:720px) {{ .panel {{ width:calc(100vw - 40px); }} .caption {{ display:none; }} }}
 </style>
 
@@ -172,7 +182,8 @@ fanning to the pads. Layers that <em>cross</em> don't touch — they only connec
 vias resolve, crisp. All 41,287 two-pin nets connect, zero shorts — machine-checked.</div>
 
 <div class="scale"><div class="bar" id="sbar"></div><span id="slabel">—</span></div>
-<div class="hint">drag to pan · scroll to zoom</div>
+<div class="hint">drag to pan · scroll to zoom · hover a cell to identify it</div>
+<div id="tip"></div>
 
 <script>
 const CFG = {json.dumps(cfg)};
@@ -200,6 +211,25 @@ async function inflate(b64){{
       document.getElementById('load').textContent='This browser lacks DecompressionStream — try a current Chrome/Safari/Firefox.'; }}
   }}
   document.getElementById('load').classList.add('done');
+
+  // spatial index of cell footprints for hover hit-testing (built once)
+  const tip=document.getElementById('tip'); const CGS=40; let CG=null;
+  if(LY.cells){{ CG=new Map(); const d=LY.cells.data, M=LY.cells.masters;
+    for(let i=0;i<d.length;i+=4){{ const m=M[d[i]]; let w=m.w,h=m.h; const o=d[i+3];
+      if(o===2||o===3||o===6||o===7){{const t=w;w=h;h=t;}}
+      const x=d[i+1]*ufac, y=d[i+2]*ufac;
+      for(let gx=Math.floor(x/CGS);gx<=Math.floor((x+w)/CGS);gx++)
+        for(let gy=Math.floor(y/CGS);gy<=Math.floor((y+h)/CGS);gy++){{
+          const k=gx*100003+gy; let a=CG.get(k); if(!a){{a=[];CG.set(k,a);}} a.push(i); }}
+    }}
+  }}
+  function hitCell(xu,yu){{ if(!CG) return null; const d=LY.cells.data, M=LY.cells.masters;
+    const a=CG.get(Math.floor(xu/CGS)*100003+Math.floor(yu/CGS)); if(!a) return null;
+    for(const i of a){{ const m=M[d[i]]; let w=m.w,h=m.h; const o=d[i+3];
+      if(o===2||o===3||o===6||o===7){{const t=w;w=h;h=t;}}
+      const x=d[i+1]*ufac, y=d[i+2]*ufac;
+      if(xu>=x&&xu<=x+w&&yu>=y&&yu<=y+h) return m; }}
+    return null; }}
 
   // offscreen buffer: the heavy render lands here; the visible canvas just blits
   // it (translated during a drag), so panning stays at 60fps.
@@ -236,13 +266,14 @@ async function inflate(b64){{
     for(const L of CFG.layers){{
       const S=LY[L.k]; if(!S.on) continue;
       const d=S.data;
-      if(S.kind==='pt'){{                             // cells: faint dots
-        ctx.fillStyle=S.color; ctx.globalAlpha=0.5;
-        const r=Math.max(1, 0.5*scale*dpr);
-        for(let i=0;i<d.length;i+=2){{
-          const x=d[i]*ufac, y=d[i+1]*ufac;
-          if(x<vx0||x>vx1||y<vy0||y>vy1) continue;
-          ctx.fillRect(sx(x)-r/2, sy(y)-r/2, r, r);
+      if(S.kind==='cell'){{                           // std cells: real footprints
+        const M=S.masters;
+        ctx.fillStyle=S.color; ctx.globalAlpha=0.62;
+        for(let i=0;i<d.length;i+=4){{
+          const m=M[d[i]], x=d[i+1]*ufac, y=d[i+2]*ufac, o=d[i+3];
+          let w=m.w, h=m.h; if(o===2||o===3||o===6||o===7){{const t=w;w=h;h=t;}}
+          if(x+w<vx0||x>vx1||y+h<vy0||y>vy1) continue;
+          ctx.fillRect(sx(x), sy(y+h), Math.max(.5,w*scale*dpr), Math.max(.5,h*scale*dpr));
         }}
         ctx.globalAlpha=1; continue;
       }}
@@ -307,9 +338,17 @@ async function inflate(b64){{
       ox=drag.ox+dx; oy=drag.oy+dy; show(dx,dy); }}   // blit translated buffer
     const mx=e.clientX*dpr, my=e.clientY*dpr;
     const x=(mx-ox)/(scale*dpr), y=dieH-(my-oy)/(scale*dpr);
-    readout.innerHTML = (x>=0&&x<=dieW&&y>=0&&y<=dieH)
-      ? '<b>'+Math.round(x)+'</b>, <b>'+Math.round(y)+'</b> µm' : '— , — µm';
+    const inside = x>=0&&x<=dieW&&y>=0&&y<=dieH;
+    readout.innerHTML = inside ? '<b>'+Math.round(x)+'</b>, <b>'+Math.round(y)+'</b> µm' : '— , — µm';
+    const c = (!drag && inside && scale>2) ? hitCell(x,y) : null;
+    if(c){{ tip.style.display='block';
+      tip.style.left=Math.min(innerWidth-232, e.clientX+15)+'px';
+      tip.style.top=Math.min(innerHeight-60, e.clientY+15)+'px';
+      tip.innerHTML='<b>'+c.friendly+'</b><span>'+c.master.replace('sky130_fd_sc_hd__','')+
+        ' · '+c.w+' × '+c.h+' µm</span>'; }}
+    else tip.style.display='none';
   }});
+  cv.addEventListener('pointerleave',()=>{{ tip.style.display='none'; }});
   addEventListener('pointerup',()=>{{ if(drag){{ drag=null; cv.classList.remove('drag'); draw(); }} }});
   cv.addEventListener('wheel',e=>{{ e.preventDefault();
     const mx=e.clientX*dpr, my=e.clientY*dpr;
