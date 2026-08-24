@@ -6,7 +6,26 @@ Everything in this book is grounded in one physical artifact: the routed layout 
 <a href="chip-explorer.html" style="display:inline-block;padding:.7em 1.3em;border-radius:9px;background:#0b1220;color:#8fdff0;border:1px solid #244; font-weight:600;text-decoration:none">↗ Open the explorer full-screen</a>
 </p>
 
-<iframe src="chip-explorer.html" style="display:block;width:100%;height:min(80vh,860px);margin:1.5em 0;border:1px solid #2b3448;border-radius:12px;background:#05070c" loading="lazy" title="rocket-sram22 die explorer"></iframe>
+<iframe id="die-iframe" src="chip-explorer.html" style="display:block;width:100%;height:min(80vh,860px);margin:1.5em 0;border:1px solid #2b3448;border-radius:12px;background:#05070c" loading="lazy" title="rocket-sram22 die explorer"></iframe>
+<script>
+// mdBook caps `main` at --content-max-width; break the iframe out to fill the wider
+// #content area (which tracks the sidebar) by measuring both and offsetting. vw/CSS
+// can't do this soundly because the offset depends on the sidebar state.
+(function(){
+  var f = document.getElementById('die-iframe'),
+      c = document.getElementById('content') || (f && f.closest && f.closest('.content'));
+  if (!f || !c) return;
+  function fit(){
+    f.style.marginLeft = '0'; f.style.width = '100%';
+    var cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(), pad = 12;
+    f.style.width = (cr.width - 2*pad) + 'px';
+    f.style.marginLeft = ((cr.left + pad) - fr.left) + 'px';
+  }
+  fit();
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(c);
+  window.addEventListener('resize', fit);
+})();
+</script>
 
 ## What you're looking at, and where each layer proves it
 
