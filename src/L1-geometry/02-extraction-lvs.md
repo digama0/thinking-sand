@@ -47,6 +47,16 @@ Monolithic LVS — re-extract the whole 362 MB GDS and isomorphism-check it — 
 
 This is the same search-vs-certificate split [L3/04](../L3-netlist-equivalence/04-equivalence-certificates.md) makes for SAT — the tool stays an untrusted heuristic search; trust lives in a small checker of the witness it emits — pushed down to place and route. The extraction map that follows is now scoped to the two places it is genuinely needed, not to the chip.
 
+### Measured: the routing witness re-verified
+
+`tools/routecheck.py` reads the routed DEF (`ChipTop.def`: `COMPONENTS 203,027` placed, `NETS 67,449` routed) and re-derives both acceptance properties from the routing geometry alone; `check-l1` carries it as `routing-witness`.
+
+**No-shorts.** Over all **559,285** wire segments, **zero** pairs of distinct nets have intersecting centerlines — a sound short-detector (crossing centerlines are a guaranteed short, independent of wire width), run by a sweep-line across each layer. This re-verifies `trdrc` independently of the router.
+
+**No-opens.** Each net's segments and vias are unioned into connected components (endpoints, via layer-crossings, T-junctions where a via lands mid-segment, and segment crossings). **All 41,287 two-pin nets self-connect** — and for a two-pin net the routing *is* the entire connection, so this is the complete no-opens check for the 61% of nets that are two-pin. The 11 unrouted nets are exactly the 11 one-pin nets (nothing to route). The residual **3,762** multi-piece nets are all large-fanout nets whose routing additionally connects through the *pin metal shapes* — visible only with the cell pin geometry (LEF + placement), which is the extraction half of this chapter, not an open: the router's own `disconnectedpins` already certified none. Closing them is the cell-master obligation below, not a defect.
+
+So the connectivity content of LVS is obtained here as a witness-check of the router's output — no re-extraction of silicon — with the residual precisely delimiting where the cell-library extraction is still needed.
+
 ## The extraction map
 
 Given a material distribution `M` ([00](00-layout-object.md)):

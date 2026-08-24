@@ -50,6 +50,7 @@ RUN = Path(os.environ.get("TS_RUN", FLOW / "runs/gds3"))
 RTL_SRC = FLOW / "src"                     # emitted SystemVerilog cone (regenerable)
 SYN_NL = RUN / "06-yosys-synthesis/ChipTop.nl.v"
 FINAL_NL = RUN / "43-openroad-detailedrouting/ChipTop.nl.v"
+ROUTED_DEF = RUN / "43-openroad-detailedrouting/ChipTop.def"   # placement + routing witness
 FINAL_PNL = RUN / "43-openroad-detailedrouting/ChipTop.pnl.v"
 FINAL_SDC = RUN / "43-openroad-detailedrouting/ChipTop.sdc"
 GDS = RUN / "56-klayout-streamout/ChipTop.gds"
