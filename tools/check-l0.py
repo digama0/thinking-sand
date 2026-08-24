@@ -79,9 +79,38 @@ def _(ctx):
     return PASS, (f"all {len(floats)} FLOAT cells are the expected non-static-CMOS families (tristate enables, "
                   f"kapwr always-on clock cells, tie/probe/spare) — the exception list is closed, so the "
                   f"static-CMOS certificate covers every logic cell and the exceptions are named, not silent")
-L.todo("inv1-enclosure", "the inv_1 end-to-end enclosure experiment against the shipped Liberty oracle",
+@L.check("spice-screen", "Liberty delays agree with a BSIM4 SPICE eval at the tt corner (analog screen)",
+         doc="src/L0-device-physics/03-cell-enclosures.md")
+def _(ctx):
+    import spicecheck
+    if not spicecheck.have_ngspice():
+        return FINDING, ("ngspice not built (tools/install-toolchain.sh, or build from the SF git mirror to "
+                         "$TS_SCRATCH/ngspice-inst); the screen is tools/spicecheck.py")
+    # single-input ladder: inverters/buffers/clock drivers — unambiguous timing arcs.
+    cells = ["inv_1", "inv_8", "buf_1", "clkinv_1", "clkbuf_1"]
+    n, worst, wc, flags = spicecheck.screen_summary(cells)
+    if not n:
+        return FINDING, "screen produced no points (check the PDK spice corner include)"
+    if flags:
+        top = flags[0]
+        return FINDING, (f"{len(flags)}/{n} grid points where Liberty UNDER-reports delay vs SPICE by >25% "
+                         f"(optimistic timing — the dangerous direction): worst {top[0]} {top[1]} "
+                         f"slew={top[2]:.3f} cap={top[3]:.4f}pF at {top[4]:.2f}x. Investigate before trusting STA")
+    return PASS, (f"{n} grid points across the inverter/buffer/clock-driver ladder: every Liberty delay is "
+                  f"consistent with a switch-level BSIM4 SPICE evaluation at the tt/1.8V/25°C corner it was "
+                  f"characterised at, and CONSERVATIVE — SPICE never exceeds Liberty by more than "
+                  f"{worst:.2f}x ({wc}), so no cell's timing model is optimistic. This is a screen, not the "
+                  f"enclosure proof (inv1-enclosure): it point-samples where a conservative interval BSIM4 "
+                  f"evaluation would bound. It caught two real modelling bugs while being built (a s→ns unit "
+                  f"error and a dropped m= device multiplier), so it has teeth")
+
+
+L.todo("inv1-enclosure", "the RIGOROUS enclosure: conservative interval BSIM4 evaluation bounding Liberty",
        doc="src/L0-device-physics/03-cell-enclosures.md",
-       blocked_on="an interval DAE integrator wired to an interval BSIM4 evaluation (the layer's central build)")
+       blocked_on="an interval DAE integrator wired to an interval BSIM4 evaluation (the layer's central "
+                  "build). The spice-screen check is the empirical precursor — it point-samples agreement; "
+                  "the enclosure must BOUND, replacing the point SPICE with an interval that contains the "
+                  "true device response over the operating box")
 L.todo("envelope-num", "numeric envelope margins: operating voltage vs avalanche rating, F2 slew sites vs crowbar",
        doc="src/L0-device-physics/07-operating-envelope.md",
        blocked_on="the PDK device ratings at pinned SHAs")

@@ -40,6 +40,9 @@ class Cell:
         self.ports = ports
         self.pindir = {}          # pin -> 'I'/'O'
         self.fets = []            # (kind 'n'/'p', d, g, s)
+        self.wl = {}              # (kind,d,g,s) -> (w, l)
+        self.mult = {}            # (kind,d,g,s) -> device multiplier m (parallel fingers)
+        self.model = {}           # (kind,d,g,s) -> model suffix (e.g. 'nfet_01v8', 'pfet_01v8_hvt')
 
     @property
     def inputs(self):
@@ -81,6 +84,12 @@ def parse_cdl(path):
                 kind = "n" if "nfet" in model else ("p" if "pfet" in model else None)
                 if kind:
                     cur.fets.append((kind, d, g, snode))
+                    wm = re.search(r"\bw=([\d.]+)", s); lm = re.search(r"\bl=([\d.]+)", s)
+                    if wm and lm:
+                        cur.wl[(kind, d, g, snode)] = (float(wm.group(1)), float(lm.group(1)))
+                    cur.model[(kind, d, g, snode)] = model
+                    mm = re.search(r"\bm=(\d+)", s)
+                    cur.mult[(kind, d, g, snode)] = int(mm.group(1)) if mm else 1
     return cells
 
 
