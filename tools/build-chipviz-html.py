@@ -15,7 +15,8 @@ fp = json.loads((SRC / "floorplan.json").read_text())
 
 # stacking / legend order, with default-on state and human label
 ORDER = [
-    ("cells", "std cells", "203,027 placed", False),
+    ("cells", "logic cells", "gates & flops", True),
+    ("taps", "taps & fill", "well ties, decap", False),
     ("power", "power grid", "VPWR / VGND", False),
     ("met1", "met1", None, True),
     ("met2", "met2", None, True),
@@ -30,6 +31,7 @@ blobs = {}
 for (k, *_ ) in present:
     b = (SRC / fp["layers"][k]["bin"]).read_bytes()
     blobs[k] = base64.b64encode(b).decode()
+geoblob = base64.b64encode((SRC / "cellgeo.json.gz").read_bytes()).decode()   # per-master polygons
 
 legend_rows = "\n        ".join(
     f'<label class="row{" off" if not on else ""}" data-layer="{k}">'
@@ -175,11 +177,13 @@ html,body {{ margin:0; padding:0; width:100%; height:100%; min-height:100dvh;
   </div>
 </div>
 
-<div class="caption"><b>What you're looking at.</b> The metal layers of a working
-RISC-V core — dense logic in the centre, SRAM caches carved out as voids, routing
-fanning to the pads. Layers that <em>cross</em> don't touch — they only connect at a
-<b style="color:#ffc857">via</b> (the amber marks). Zoom in: individual wires and
-vias resolve, crisp. All 41,287 two-pin nets connect, zero shorts — machine-checked.</div>
+<div class="caption"><b>What you're looking at.</b> A working RISC-V core, from
+its wiring down to its transistors. Layers that <em>cross</em> don't touch — they
+connect only at a <b style="color:#d1556a">via</b>. Zoom in and the standard cells
+resolve into real geometry: <b style="color:#3fa666">green</b> diffusion,
+<b style="color:#d1556a">red</b> poly gates (a gate over diffusion <em>is</em> a
+transistor), <b style="color:#3882f6">blue</b> met1. Hover any cell to name it.
+41,287 two-pin nets connect, zero shorts — machine-checked.</div>
 
 <div class="scale"><div class="bar" id="sbar"></div><span id="slabel">—</span></div>
 <div class="hint">drag to pan · scroll to zoom · hover a cell to identify it</div>
@@ -188,13 +192,22 @@ vias resolve, crisp. All 41,287 two-pin nets connect, zero shorts — machine-ch
 <script>
 const CFG = {json.dumps(cfg)};
 const BLOBS = {json.dumps(blobs)};
+const GEOBLOB = {json.dumps(geoblob)};
 
-async function inflate(b64){{
+async function inflateAB(b64){{
   const bin = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
   const ds = new DecompressionStream('gzip');
-  const ab = await new Response(new Blob([bin]).stream().pipeThrough(ds)).arrayBuffer();
-  return new Uint16Array(ab);
+  return await new Response(new Blob([bin]).stream().pipeThrough(ds)).arrayBuffer();
 }}
+async function inflate(b64){{ return new Uint16Array(await inflateAB(b64)); }}
+// per-master cell polygons {{master:{{layer:[[x,y,… nm]…]}}}}, and the transistor-view palette
+let GEO = null;
+const CELL_LAYERS = [['nwell','rgba(70,92,132,.32)'],['diff','#3fa666'],['tap','#8a6d5a'],
+  ['poly','#d1556a'],['licon','#e6dfcb'],['li1','#8892a6'],['mcon','#ccd4e2'],['met1','#3882f6']];
+function orientPt(x,y,o,W,H){{ switch(o){{
+  case 0:return [x,y]; case 1:return [W-x,H-y]; case 4:return [W-x,y]; case 5:return [x,H-y];
+  case 2:return [H-y,x]; case 3:return [y,W-x]; case 6:return [y,x]; case 7:return [H-y,W-x];
+  default:return [x,y]; }} }}
 
 (async function(){{
   const cv=document.getElementById('cv'), ctx=cv.getContext('2d',{{alpha:true}});
@@ -210,6 +223,7 @@ async function inflate(b64){{
     catch(e) {{ LY[L.k]={{...L, data:new Uint16Array(0)}};
       document.getElementById('load').textContent='This browser lacks DecompressionStream — try a current Chrome/Safari/Firefox.'; }}
   }}
+  try {{ GEO = JSON.parse(new TextDecoder().decode(await inflateAB(GEOBLOB))); }} catch(e) {{}}
   document.getElementById('load').classList.add('done');
 
   // spatial index of cell footprints for hover hit-testing (built once)
@@ -266,16 +280,38 @@ async function inflate(b64){{
     for(const L of CFG.layers){{
       const S=LY[L.k]; if(!S.on) continue;
       const d=S.data;
-      if(S.kind==='cell'){{                           // std cells: real footprints
-        const M=S.masters;
-        ctx.fillStyle=S.color; ctx.globalAlpha=0.62;
-        for(let i=0;i<d.length;i+=4){{
-          const m=M[d[i]], x=d[i+1]*ufac, y=d[i+2]*ufac, o=d[i+3];
-          let w=m.w, h=m.h; if(o===2||o===3||o===6||o===7){{const t=w;w=h;h=t;}}
-          if(x+w<vx0||x>vx1||y+h<vy0||y>vy1) continue;
-          ctx.fillRect(sx(x), sy(y+h), Math.max(.5,w*scale*dpr), Math.max(.5,h*scale*dpr));
+      if(S.kind==='cell'){{                           // cells: footprints, or real geometry when zoomed in
+        const M=S.masters, geom = GEO && scale>=24;
+        if(!geom){{
+          ctx.fillStyle=S.color; ctx.globalAlpha=0.62;
+          for(let i=0;i<d.length;i+=4){{
+            const m=M[d[i]], x=d[i+1]*ufac, y=d[i+2]*ufac, o=d[i+3];
+            let w=m.w, h=m.h; if(o===2||o===3||o===6||o===7){{const t=w;w=h;h=t;}}
+            if(x+w<vx0||x>vx1||y+h<vy0||y>vy1) continue;
+            ctx.fillRect(sx(x), sy(y+h), Math.max(.5,w*scale*dpr), Math.max(.5,h*scale*dpr));
+          }}
+          ctx.globalAlpha=1; continue;
         }}
-        ctx.globalAlpha=1; continue;
+        // transistor view: draw each visible instance's master polygons, transformed
+        for(let i=0;i<d.length;i+=4){{
+          const m=M[d[i]], x=d[i+1]*ufac, y=d[i+2]*ufac, o=d[i+3], g=GEO[m.master];
+          let w=m.w, h=m.h; if(o===2||o===3||o===6||o===7){{const t=w;w=h;h=t;}}
+          if(!g || x+w<vx0||x>vx1||y+h<vy0||y>vy1) continue;
+          for(const [ln,col] of CELL_LAYERS){{
+            const polys=g[ln]; if(!polys) continue;
+            ctx.fillStyle=col;
+            for(const p of polys){{
+              ctx.beginPath();
+              for(let k=0;k<p.length;k+=2){{
+                const pt=orientPt(p[k]/1000, p[k+1]/1000, o, m.w, m.h);
+                const X=sx(x+pt[0]), Y=sy(y+pt[1]);
+                if(k===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+              }}
+              ctx.closePath(); ctx.fill();
+            }}
+          }}
+        }}
+        continue;
       }}
       if(S.kind==='via'){{                            // vias: markers, midpoint colour per layer-pair
         if(scale<1.6) continue;                       // only resolve when zoomed in (else a haze, and slow)

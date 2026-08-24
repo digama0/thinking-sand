@@ -288,26 +288,29 @@ def export_segments(segs, power, cells, vias, sizes, die, u16per_um):
             if sy1 == sy2 or sx1 == sx2:
                 quads += [q(sx1 - x0), q(sy1 - y0), q(sx2 - x0), q(sy2 - y0)]
         dump("power", quads, "#4a5163", "seg", len(quads) // 4)
-    if cells:
-        # per-cell record: (master_idx, x, y, orient_idx) as uint16; plus a master
-        # table (name, friendly label, footprint w/h in µm) — the ~125 unique cells.
-        mi = {}                                   # master -> index
-        table = []
-        for (master, cx, cy, orient) in cells:
+    # split into logic vs physical cells. taps/fill/decap/diode carry no logic — the
+    # well taps alone are ~64% of instances and belong with the power/substrate net.
+    import gzip as _gz
+    def is_physical(master):
+        b = master.split("__")[-1]
+        return b.startswith(("tap", "fill", "decap", "diode", "fakediode", "antenna"))
+    def export_cellset(subset, name, color):
+        if not subset:
+            return
+        mi, table, rec = {}, [], []
+        for (master, cx, cy, orient) in subset:
             if master not in mi:
                 mi[master] = len(table)
                 w, h = sizes.get(master, (0.46, 2.72))
                 table.append({"master": master, "friendly": friendly(master),
                               "w": round(w, 3), "h": round(h, 3)})
-        rec = []
-        for (master, cx, cy, orient) in cells:
             rec += [mi[master], q(cx - x0), q(cy - y0), ORIENT_IDX.get(orient, 0)]
-        b = np.asarray(rec, dtype="<u2").tobytes()
-        import gzip as _gz
-        (OUTDIR / "cells.bin.gz").write_bytes(_gz.compress(b, 9))
-        meta["cells"] = {"bin": "cells.bin.gz", "color": "#59667f", "n": len(cells),
-                         "kind": "cell", "masters": table,
-                         "bytes": (OUTDIR / "cells.bin.gz").stat().st_size}
+        (OUTDIR / f"{name}.bin.gz").write_bytes(_gz.compress(np.asarray(rec, dtype="<u2").tobytes(), 9))
+        meta[name] = {"bin": f"{name}.bin.gz", "color": color, "n": len(subset),
+                      "kind": "cell", "masters": table,
+                      "bytes": (OUTDIR / f"{name}.bin.gz").stat().st_size}
+    export_cellset([c for c in cells if not is_physical(c[0])], "cells", "#5b7ea8")
+    export_cellset([c for c in cells if is_physical(c[0])], "taps", "#4f6a57")
     if vias:
         # group by layer pair; colour each via the midpoint of its two layers, so a
         # via shows WHICH layers it bridges (L1M1 grey-blue, M1M2 blue+red, …)
