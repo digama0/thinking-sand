@@ -7,7 +7,7 @@ Everything in this book is grounded in one physical artifact: the routed layout 
 </p>
 
 <div style="width:100vw;max-width:100vw;margin:1.5em calc(50% - 50vw)">
-<iframe src="chip-explorer.html" style="display:block;width:min(1400px,94vw);height:min(78vh,820px);margin:0 auto;border:1px solid #2b3448;border-radius:12px;background:#05070c" loading="lazy" title="rocket-sram22 die explorer"></iframe>
+<iframe src="chip-explorer.html" style="display:block;width:min(1340px,calc(100vw - 190px));height:min(78vh,820px);margin:0 auto;border:1px solid #2b3448;border-radius:12px;background:#05070c" loading="lazy" title="rocket-sram22 die explorer"></iframe>
 </div>
 
 ## What you're looking at, and where each layer proves it
