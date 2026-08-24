@@ -17,7 +17,7 @@ Everything in this book is grounded in one physical artifact: the routed layout 
   if (!f || !c) return;
   function fit(){
     f.style.marginLeft = '0'; f.style.width = '100%';
-    var cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(), pad = 12;
+    var cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(), pad = 90;  // clear the ‹ › nav arrows
     f.style.width = (cr.width - 2*pad) + 'px';
     f.style.marginLeft = ((cr.left + pad) - fr.left) + 'px';
   }
