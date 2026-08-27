@@ -54,11 +54,14 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   proof** — it chains `MealyEq` along the trail (`netM ≡ s7 ≡ … ≡ s0`) and
   transports ρ-commutation from `s0`. Its whole trusted base is the leaf axioms:
   `#print axioms l3_commutes` lists the artifacts, the checker + its soundness,
-  the per-pass `trail_checked`, `miterCapturesEquiv`, the deletion/mapping leaves
-  `reduce_preserves` + `snap7_eq`, and the one still-open factor
-  `frontEndCommutes` — **no `sorryAx`**. (`netM_eq_snap7` is itself *derived*,
-  `reduce_preserves.trans snap7_eq`, so it is absent from the base.) `reset_corr`
-  / `rho_bijective` stay `sorry` (they feed the L5 lift, not this step).
+  the eight snapshots `s0…s7`, the seven per-pass certificates `c01…c67` (each a
+  `PassCert`: miter + refutation + checker-returned-`true` + capture-soundness),
+  the deletion/mapping leaves `reduce_preserves` + `snap7_eq`, and the one
+  still-open factor `frontEndCommutes` — **no `sorryAx`**. The seven per-pass
+  proofs are all one shape, `PassCert.equiv` (`captures ∘ checkRefutation_sound`);
+  `s0_eq_s7` composes them and `netM_eq_snap7` is *derived*
+  (`reduce_preserves.trans snap7_eq`). `reset_corr` / `rho_bijective` stay `sorry`
+  (they feed the L5 lift, not this step).
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.
