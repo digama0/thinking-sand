@@ -4,7 +4,7 @@ import ThinkingSand.Prelude.Core
 check *without* trusting the tool that produced it. A leaf of a proof is then
 `(checker asserted correct) applied to (tool ran and returned true)`.
 -/
-namespace TS
+namespace ThinkingSand
 
 /-- A CNF in DIMACS shape: clauses of literals (`Int`; sign = polarity, |·| = var). -/
 abbrev Clause := List Int
@@ -26,5 +26,3 @@ axiom checkRefutation : CNF → Refutation → Bool
 /-- The checker is asserted correct: a `true` verdict entails unsatisfiability.
     (This is the one trusted line behind every SAT-shaped leaf.) -/
 axiom checkRefutation_sound : ∀ φ π, checkRefutation φ π = true → Unsat φ
-
-end TS

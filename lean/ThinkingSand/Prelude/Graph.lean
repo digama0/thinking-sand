@@ -6,7 +6,7 @@ postulated as `axiom`s; the interpretation functions (`netlistSem`, `rtlSem`) ar
 `axiom`s too — their precise algorithms are the content of the corresponding
 chapters, stubbed here.
 -/
-namespace TS
+namespace ThinkingSand
 
 /-- The chip's primary inputs and outputs (the pad list), shared by every
     representation. External facts, fixed opaquely. -/
@@ -45,5 +45,3 @@ axiom RTLSource : Type
 
 /-- **L4 elaboration** — the RTL semantics as a Mealy machine. -/
 axiom rtlSem : RTLSource → Sys
-
-end TS

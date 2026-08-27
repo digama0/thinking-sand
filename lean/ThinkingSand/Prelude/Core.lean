@@ -7,11 +7,11 @@ Conventions used throughout the project:
   `axiom theThing : Grammar` — its *type* is pinned, its *value* lives outside Lean.
 * A **checker** and its **soundness** are `axiom`s. A leaf that a checker actually
   discharged (the tool ran and returned `true`) is then a *real* theorem, e.g.
-  `TS.L3.trail_perPass = checkRefutation_sound ∘ trail_checked`. `#print axioms`
+  `ThinkingSand.L3.trail_perPass = checkRefutation_sound ∘ trail_checked`. `#print axioms`
   on any result therefore lists its exact trusted base.
 * An **open** or **not-yet-formalized** obligation is a `theorem … := sorry`.
 -/
-namespace TS
+namespace ThinkingSand
 
 /-- A valuation of the signal-set `σ` to booleans (a bit-vector indexed by `σ`). -/
 abbrev Val (σ : Type) : Type := σ → Bool
@@ -31,5 +31,3 @@ structure Mealy (S I O : Type) where
 def Injective {α β : Type} (f : α → β) : Prop := ∀ ⦃a b⦄, f a = f b → a = b
 def Surjective {α β : Type} (f : α → β) : Prop := ∀ b, ∃ a, f a = b
 def Bijective {α β : Type} (f : α → β) : Prop := Injective f ∧ Surjective f
-
-end TS

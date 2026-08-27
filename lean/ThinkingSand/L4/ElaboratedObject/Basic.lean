@@ -5,7 +5,7 @@ import ThinkingSand.Prelude
 `⟦RTL⟧` as a Mealy machine — the elaboration of the source design. The source is
 an external artifact; `rtlSem` is L4's elaboration semantics.
 -/
-namespace TS.L4
+namespace ThinkingSand.L4
 
 /-- The source RTL (elaborated FIRRTL / SystemVerilog). External. -/
 axiom theRTL : RTLSource
@@ -15,5 +15,3 @@ noncomputable def rtlM : Sys := rtlSem theRTL
 
 /-- RTL register-bit index. -/
 abbrev R : Type := rtlM.S
-
-end TS.L4

@@ -6,7 +6,7 @@ import ThinkingSand.Prelude
 and the library are external artifacts; `netlistSem` is S1. Grounding S1 in
 transistors is `celltopo` (leaf below).
 -/
-namespace TS.L3
+namespace ThinkingSand.L3
 
 /-- The hardened netlist `N` (parsed `ChipTop.mapped.v` / DEF). External. -/
 axiom theNetlist : Netlist
@@ -28,5 +28,3 @@ axiom switchFunc : String → BoolFun String
     the function of its switch-network. Leaf: `celltopo` emits the conducting-path
     formula (a certificate) and asserts this equality. Partial: 311/437 masters. -/
 theorem s1_celltopo (m : String) : theLib.func m = switchFunc m := sorry
-
-end TS.L3

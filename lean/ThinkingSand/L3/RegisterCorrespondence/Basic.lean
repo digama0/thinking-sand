@@ -7,8 +7,8 @@ A bijection RTL register bits ≅ netlist flops, recovered from Q-net names. Bec
 there is **no retiming**, ρ is a value-renaming — which is exactly what makes L3 a
 single combinational step (the temporal lift is L5's, using the reset base case).
 -/
-namespace TS.L3
-open TS.L4 (R)
+namespace ThinkingSand.L3
+open ThinkingSand.L4 (R)
 
 /-- **ρ**, recovered from the flops' Q-net names. External. -/
 axiom rho : R → F
@@ -23,5 +23,3 @@ axiom resetF : Val F
 /-- Reset-bit correspondence `reset_f = reset_r`. Leaf: a finite per-flop check
     (the `IBuf` unreset-register residual is its failure mode). Open. -/
 theorem reset_corr : Val.rename rho resetF = resetR := sorry
-
-end TS.L3
