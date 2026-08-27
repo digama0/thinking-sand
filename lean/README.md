@@ -49,9 +49,14 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
 ## Status
 
 - **L3** (netlist ↔ RTL) and **L4/00** (the RTL object) are fleshed out as the
-  worked example: `Definitions` (`Sys`, `Mealy`, `ρ : R → F`, …), the one-step
-  goal `Commutes ρ` (`N_f = δ_r ∘ ρ`), the per-pass certificate leaf proven from
-  the checker, and the open leaves (front end, reset) left `sorry`.
+  worked example: `Definitions` (`Sys`, `Mealy`, `ρ : R → F`, …) and the one-step
+  goal `Commutes ρ` (`N_f = δ_r ∘ ρ`). `l3_commutes` is a **real, `sorry`-free
+  proof** — it chains `MealyEq` along the trail (`netM ≡ s7 ≡ … ≡ s0`) and
+  transports ρ-commutation from `s0`. Its whole trusted base is the leaf axioms:
+  `#print axioms l3_commutes` lists the artifacts, the checker + its soundness,
+  the per-pass `trail_checked`, `miterCapturesEquiv`, `netM_eq_snap7`, and the one
+  still-open factor `frontEndCommutes` — **no `sorryAx`**. `reset_corr` /
+  `rho_bijective` stay `sorry` (they feed the L5 lift, not this step).
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.
