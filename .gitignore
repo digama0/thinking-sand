@@ -21,6 +21,7 @@ build-sim/
 build-core/
 flow/*/runs/
 flow/*/cec/work/
+flow/*/cec/abc.history
 build-viz/
 flow/*/VexRiscv_target.v
 flow/caravel_core/src/
