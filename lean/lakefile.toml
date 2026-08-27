@@ -1,0 +1,5 @@
+name = "thinkingSand"
+defaultTargets = ["ThinkingSand"]
+
+[[lean_lib]]
+name = "ThinkingSand"
