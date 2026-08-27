@@ -31,14 +31,20 @@ and auditable with `#print axioms`.
 Mirrors the book: one folder per level, a sub-folder per subchapter.
 
 ```
+ThinkingSand.lean                          -- root: imports Prelude + L0…L7 only
 ThinkingSand/
   Prelude/{Core,Graph,Certificate}.lean   -- the shared vocabulary
-  L0/…  L1/…  L2/…                          -- (stubs)
+  L0.lean … L7.lean                        -- per-level aggregators (import their subchapters)
+  L0/CellEnclosures.lean                   -- per-subchapter aggregator (imports its Basic + extras)
+  L0/CellEnclosures/Basic.lean             -- the content
   L3/{NetlistObject,WellFormedness,LicensedDeletions,
       RegisterCorrespondence,EquivalenceCertificates,HardCones}/Basic.lean
   L4/ElaboratedObject/Basic.lean … (rest stubs)
-  L5/… L6/… L7/…                            -- (stubs)
 ```
+
+Imports are layered: the root imports only the eight level aggregators (no
+cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
+`ThinkingSand.L{n}.{Sub}` imports its `Basic` (plus any additional files).
 
 ## Status
 
