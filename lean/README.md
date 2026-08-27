@@ -54,9 +54,11 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   proof** — it chains `MealyEq` along the trail (`netM ≡ s7 ≡ … ≡ s0`) and
   transports ρ-commutation from `s0`. Its whole trusted base is the leaf axioms:
   `#print axioms l3_commutes` lists the artifacts, the checker + its soundness,
-  the per-pass `trail_checked`, `miterCapturesEquiv`, `netM_eq_snap7`, and the one
-  still-open factor `frontEndCommutes` — **no `sorryAx`**. `reset_corr` /
-  `rho_bijective` stay `sorry` (they feed the L5 lift, not this step).
+  the per-pass `trail_checked`, `miterCapturesEquiv`, the deletion/mapping leaves
+  `reduce_preserves` + `snap7_eq`, and the one still-open factor
+  `frontEndCommutes` — **no `sorryAx`**. (`netM_eq_snap7` is itself *derived*,
+  `reduce_preserves.trans snap7_eq`, so it is absent from the base.) `reset_corr`
+  / `rho_bijective` stay `sorry` (they feed the L5 lift, not this step).
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.

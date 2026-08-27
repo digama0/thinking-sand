@@ -15,19 +15,6 @@ as a separate hypothesis of this step.
 namespace ThinkingSand.L3
 open ThinkingSand.L4 (R rtlM)
 
-/-- Two machines over the same flop index `F` compute the same next-state and
-    output functions. An equivalence relation. -/
-def MealyEq (a b : Mealy F PI PO) : Prop :=
-  (∀ s i, a.next s i = b.next s i) ∧ (∀ s i, a.out s i = b.out s i)
-
-theorem MealyEq.refl (a : Mealy F PI PO) : MealyEq a a :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl⟩
-theorem MealyEq.symm {a b : Mealy F PI PO} (h : MealyEq a b) : MealyEq b a :=
-  ⟨fun s i => (h.1 s i).symm, fun s i => (h.2 s i).symm⟩
-theorem MealyEq.trans {a b c : Mealy F PI PO} (h₁ : MealyEq a b) (h₂ : MealyEq b c) :
-    MealyEq a c :=
-  ⟨fun s i => (h₁.1 s i).trans (h₂.1 s i), fun s i => (h₁.2 s i).trans (h₂.2 s i)⟩
-
 /-- ρ-commutation of *any* machine over `F` with the RTL machine: read through ρ,
     next-state and output match `⟦RTL⟧`. -/
 def CommutesM (a : Mealy F PI PO) (ρ : R → F) : Prop :=
@@ -67,9 +54,13 @@ axiom miterCapturesEquiv : ∀ k, Unsat (trailMiter k) → MealyEq (snap k) (sna
 theorem trailEq (k : Nat) : MealyEq (snap k) (snap (k + 1)) :=
   miterCapturesEquiv k (trail_perPass k)
 
-/-- Steps 3 + 4.2 — `Mealy(N)` equals the last snapshot `s7` (the licensed
-    deletions are function-preserving, as is the trailing buffer/sizing/P&R). -/
-axiom netM_eq_snap7 : MealyEq netM.m (snap 7)
+/-- 4.2 — the reduced netlist's machine equals the final snapshot `s7` (technology
+    mapping is exact; the trailing buffer/sizing/P&R is function-preserving). Leaf. -/
+axiom snap7_eq : MealyEq netM' (snap 7)
+
+/-- Steps 3 (deletions) + 4.2 (mapping) — `Mealy(N) ≡ s7`. **Derived**, not a leaf:
+    `reduce_preserves.trans snap7_eq`. -/
+theorem netM_eq_snap7 : MealyEq netM.m (snap 7) := reduce_preserves.trans snap7_eq
 
 /-- 4.3 — the front end `RTL → s0` preserves the cones: `s0` ρ-commutes with
     `⟦RTL⟧`. The single **open** factor; here an explicit leaf axiom. -/

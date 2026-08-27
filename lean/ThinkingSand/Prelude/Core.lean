@@ -27,6 +27,19 @@ structure Mealy (S I O : Type) where
   next : Val S → Val I → Val S
   out  : Val S → Val I → Val O
 
+/-- Two machines over the same indices compute the same next-state and output
+    functions. An equivalence relation (below). -/
+def MealyEq {S I O : Type} (a b : Mealy S I O) : Prop :=
+  (∀ s i, a.next s i = b.next s i) ∧ (∀ s i, a.out s i = b.out s i)
+
+theorem MealyEq.refl {S I O : Type} (a : Mealy S I O) : MealyEq a a :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+theorem MealyEq.symm {S I O : Type} {a b : Mealy S I O} (h : MealyEq a b) : MealyEq b a :=
+  ⟨fun s i => (h.1 s i).symm, fun s i => (h.2 s i).symm⟩
+theorem MealyEq.trans {S I O : Type} {a b c : Mealy S I O}
+    (h₁ : MealyEq a b) (h₂ : MealyEq b c) : MealyEq a c :=
+  ⟨fun s i => (h₁.1 s i).trans (h₂.1 s i), fun s i => (h₁.2 s i).trans (h₂.2 s i)⟩
+
 /-- Injective / surjective / bijective, self-contained (no mathlib dependency). -/
 def Injective {α β : Type} (f : α → β) : Prop := ∀ ⦃a b⦄, f a = f b → a = b
 def Surjective {α β : Type} (f : α → β) : Prop := ∀ b, ∃ a, f a = b

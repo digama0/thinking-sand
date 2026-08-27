@@ -11,9 +11,11 @@ namespace ThinkingSand.L3
 /-- The reduced netlist `N′`. External (result of the deletion transform). -/
 axiom reducedNetlist : Netlist
 
-/-- `Mealy(N′)`. -/
-noncomputable def netM' : Sys := netlistSem reducedNetlist theLib
+/-- `Mealy(N′)` — over the *same* flop index `F`, since the deletions remove no
+    flop (only physical/clock/buffer cells). External. -/
+axiom netM' : Mealy F PI PO
 
-/-- **Step 3.** The deletions preserve the machine. Leaf: per-class certificates
-    (no-logic-fanout for physical; function = identity for buffer/clock). -/
-theorem reduce_preserves : netM' = netM := sorry
+/-- **Step 3.** The deletions preserve the machine: `Mealy(N) ≡ Mealy(N′)`. Leaf:
+    per-class certificates (no-logic-fanout for physical; function = identity for
+    buffer/clock). -/
+axiom reduce_preserves : MealyEq netM.m netM'
