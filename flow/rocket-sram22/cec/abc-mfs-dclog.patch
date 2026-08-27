@@ -1,0 +1,91 @@
+diff --git a/src/opt/mfs/mfsResub.c b/src/opt/mfs/mfsResub.c
+index 5bb2ad4..1f90796 100644
+--- a/src/opt/mfs/mfsResub.c
++++ b/src/opt/mfs/mfsResub.c
+@@ -19,6 +19,7 @@
+ ***********************************************************************/
+ 
+ #include "mfsInt.h"
++#include <stdlib.h>
+ 
+ ABC_NAMESPACE_IMPL_START
+ 
+@@ -27,6 +28,62 @@ ABC_NAMESPACE_IMPL_START
+ ///                        DECLARATIONS                              ///
+ ////////////////////////////////////////////////////////////////////////
+ 
++////////////////////////////////////////////////////////////////////////
++///  Don't-care certificate logging (gated by env var MFS_DUMP_DIR).  ///
++///  At each APPLIED resubstitution, dump the exact SAT obligation    ///
++///  ABC discharged -- the window CNF (p->pSat) plus the winning      ///
++///  assumption literals -- as a self-contained DIMACS. An external   ///
++///  solver re-deriving UNSAT re-does ABC's don't-care SAT call,      ///
++///  removing ABC's solver from the trust base. A manifest line ties  ///
++///  each CNF to the node, the removed fanin / substituted divisor,   ///
++///  and the window support (leaf) net names.                         ///
++////////////////////////////////////////////////////////////////////////
++static void Abc_MfsDumpObligation( Mfs_Man_t * p, Abc_Obj_t * pNode, int iFanin, int iVar, int * pCands, int nCands )
++{
++    static int  Counter = 0;
++    static char * pDir  = NULL;
++    static int  fInit   = 0;
++    char pFileName[2048];
++    FILE * pManifest;
++    Abc_Obj_t * pObj;
++    sat_solver * pSat2;
++    Sto_Man_t * pStore;
++    int i, status = -1;
++    if ( !fInit ) { pDir = getenv("MFS_DUMP_DIR"); fInit = 1; }
++    if ( pDir == NULL )
++        return;
++    // Rebuild the resub solver the same way the interpolation path does (pCands != NULL
++    // => sat_solver_store_alloc records EVERY clause, and pCands are baked in as unit
++    // clauses). The main p->pSat cannot be dumped: ABC keeps binary clauses in the watch
++    // lists, so Sat_SolverWriteDimacs silently omits them. Sto_ManDumpClauses is complete.
++    pSat2 = Abc_MfsCreateSolverResub( p, pCands, nCands, 0 );
++    if ( pSat2 == NULL )
++        return;
++    status = sat_solver_solve( pSat2, NULL, NULL, (ABC_INT64_T)p->pPars->nBTLimit, 0, 0, 0 );
++    pStore = (Sto_Man_t *)sat_solver_store_release( pSat2 );
++    sprintf( pFileName, "%s/resub_%06d.cnf", pDir, Counter );
++    Sto_ManDumpClauses( pStore, pFileName );   // header is "p V C R A"; normalized to DIMACS downstream
++    Sto_ManFree( pStore );
++    sat_solver_delete( pSat2 );
++    // metadata: kind, node, removed fanin id, divisor obj id, window support, in-situ verdict
++    sprintf( pFileName, "%s/manifest.tsv", pDir );
++    pManifest = fopen( pFileName, "a" );
++    if ( pManifest )
++    {
++        fprintf( pManifest, "%06d\t%s\t%d\t%d\t%d\t%d\t%d\t%s",
++                 Counter, (iVar < 0) ? "remove" : "replace", pNode->Id, iFanin,
++                 iVar, nCands, Vec_PtrSize(p->vSupp),
++                 status == l_False ? "UNSAT" : (status == l_True ? "SAT" : "UNDEF") );
++        fprintf( pManifest, "\tnode=%s", Abc_ObjName(pNode) );
++        fprintf( pManifest, "\tsupp=" );
++        Vec_PtrForEachEntry( Abc_Obj_t *, p->vSupp, pObj, i )
++            fprintf( pManifest, "%s%d", i ? "," : "", Abc_ObjId(pObj) );
++        fprintf( pManifest, "\n" );
++        fclose( pManifest );
++    }
++    Counter++;
++}
++
+ ////////////////////////////////////////////////////////////////////////
+ ///                     FUNCTION DEFINITIONS                         ///
+ ////////////////////////////////////////////////////////////////////////
+@@ -208,6 +265,7 @@ int Abc_NtkMfsSolveSatResub( Mfs_Man_t * p, Abc_Obj_t * pNode, int iFanin, int f
+         p->nNodesGainedLevel++;
+         if ( fSkipUpdate )
+             return 1;
++        Abc_MfsDumpObligation( p, pNode, iFanin, -1, pCands, nCands );
+ clk = Abc_Clock();
+         // derive the function
+         pFunc = Abc_NtkMfsInterplate( p, pCands, nCands );
+@@ -285,6 +343,7 @@ p->timeInt += Abc_Clock() - clk;
+             p->nNodesGainedLevel++;
+             if ( fSkipUpdate )
+                 return 1;
++            Abc_MfsDumpObligation( p, pNode, iFanin, iVar, pCands, nCands+1 );
+ clk = Abc_Clock();
+             // derive the function
+             pFunc = Abc_NtkMfsInterplate( p, pCands, nCands+1 );
