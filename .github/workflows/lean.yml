@@ -1,0 +1,43 @@
+name: lean
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Lean skeleton
+        # Installs elan per lean/lean-toolchain, runs `lake build`, caches .lake.
+        # No mathlib, so no mathlib cache is needed.
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+      - name: Audit the trust base (the proved theorems must stay sorry-free)
+        # `lake build` passes even with a stray `sorry` (it is a warning). The
+        # project's point is the audited axiom base, so assert that the three
+        # genuine proofs — the L3 spine, its temporal-lift engine, and the
+        # kernel-checked example — depend on no `sorryAx`. A regression here
+        # (a proof silently replaced by `sorry`) fails CI loudly.
+        working-directory: lean
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cat > "$RUNNER_TEMP/audit.lean" <<'LEAN'
+          import ThinkingSand
+          #print axioms ThinkingSand.L3.l3_commutes
+          #print axioms ThinkingSand.L5.trace_corr
+          #print axioms ThinkingSand.Examples.tiny_eq_tiny2
+          LEAN
+          lake env lean "$RUNNER_TEMP/audit.lean" | tee "$RUNNER_TEMP/audit.out"
+          if grep -q sorryAx "$RUNNER_TEMP/audit.out"; then
+            echo "::error::a sorry leaked into a proved theorem (l3_commutes / trace_corr / tiny_eq_tiny2)"
+            exit 1
+          fi
+          echo "trust base intact: l3_commutes, trace_corr, tiny_eq_tiny2 are sorry-free"
