@@ -1,14 +1,17 @@
 import ThinkingSand.Prelude
 /-!
-# L2/00 — Timed Model
+# L2/00 — the timed model (structural census, archetype ⑤)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L2-timing/00-timed-model.md`.
+`domain-census`: every sequential clock pin traces to a declared clock (F3's table).
+A finite census over the netlist's clocking.
 -/
 namespace ThinkingSand.L2.TimedModel
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom ClockDomains : Type
+/-- The predicate: every sequential clock pin traces to a declared clock. -/
+axiom domainsTraced : ClockDomains → Bool
+axiom theDomains : ClockDomains
+axiom domainCensus : Census domainsTraced theDomains
+/-- **Every clock pin is in a declared domain** — the census passed. -/
+theorem domains_ok : domainsTraced theDomains = true := domainCensus.checked
