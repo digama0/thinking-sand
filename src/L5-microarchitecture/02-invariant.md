@@ -48,6 +48,8 @@ The pipe seams the authoring naturally: clause families attach to stages and to 
 2. The IC3 calibration run; record the found/failed split.
 3. The glue lemma: `I` + retirement transition ⟹ the ISA step (with [01](01-refinement.md)).
 
+*Interface (up).* This invariant is the [`S-refine`](../seams.md#s-refine--rtl-refines-the-isa) seam (`iface_L5`, `rtlBeh = archBeh`): the arrow from RTL to ISA. [L5/01](01-refinement.md)'s cosim oracle — 1631 instructions matched against spike — is its executed precursor, and the gap between that oracle and the theorem is exactly the invariant α developed here.
+
 ## Effort
 
 The heart of the layer's estimate — yet the *volume* is small: the genuinely irreducible content is plausibly a few hundred lines of clauses plus the glue lemma. The years are the surrounding machinery (symbolic simulation, bitvector automation, the stuttering framework), not the thinking.
