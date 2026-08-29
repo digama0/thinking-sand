@@ -72,8 +72,11 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   `rho_bijective` stay `sorry` (they feed the L5 lift, not this step).
 - **`Examples/Tiny.lean`** shows the model is not vacuous: the book's tiny circuit
   `q' = ¬((a·b)+c)` is an actual `Netlist 3 1 1` value over a concrete library, and
-  `tiny_next` / `tiny_out` are proved by `rfl` (only `propext`) — the machine is
-  *computed* from the data, not assumed.
+  `tiny_next` / `tiny_out` are proved by `rfl` — the machine is *computed* from the
+  data, not assumed. `tiny_eq_tiny2` then proves a **real per-pass equivalence** (a
+  mini-CEC): a restructured circuit `AND2;NOR2;BUF` denotes the same machine as
+  `AND2;OR2;INV`, kernel-verified with *no* miter axiom — what a `PassCert` asserts,
+  here actually checked.
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.
