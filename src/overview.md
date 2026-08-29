@@ -136,6 +136,22 @@ Instances so far: min-width and min-spacing are the hypotheses of L1's topology-
 
 **Several DRC rules are the side conditions of theorems nobody has written**, and recovering those theorems may be the cleanest way to say what a rule deck actually means.
 
+## The certificate archetypes
+
+Every PASS obligation on the scoreboard is discharged the same way — a tool emits a witness an independent checker re-verifies — but the checkers are not equally trustworthy, and the ladder is worth naming. Ordered by *distance to a self-checking proof*:
+
+1. **Functional, re-checkable.** The tool's output is verified over the full input space by a second, simpler program. `celltopo` derives a cell's switch-level Boolean function from its transistors and checks it equals the Liberty `function` over the whole truth table; the CEC trail ([L3/04](L3-netlist-equivalence/04-equivalence-certificates.md)) dumps each synthesis pass's miter and a SAT refutation an independent solver replays. The anchor is a single *checker-soundness* line (the truth-table comparator; the DRAT checker) — nothing else is trusted.
+
+2. **Independent witness.** A structural property re-derived from scratch, independent of the tool that made the artifact. `routecheck` re-verifies the router's no-opens/no-shorts from the routed DEF by union-find and a sweep-line — trusting the witness algorithm, not the router.
+
+3. **Conservative bound over a trusted model.** A monotone or interval argument that a specification number bounds a physical measurement. `spicecheck` screens each Liberty delay against an ngspice/BSIM4 simulation; the power-grid droop check reduces to a box-corner evaluation because the grid Laplacian is an M-matrix (monotone). Here a *physical model* (BSIM4, the Laplacian) enters the trust base, discharged only up to the model's fidelity.
+
+4. **Oracle against a golden model.** An execution checked instruction-by-instruction against a reference. `cosim` runs the hardened RTL against spike and confirms every committed instruction's PC, writeback, and CSR. The *golden model* is trusted; this is the executable precursor to the L5 refinement proof, not a substitute for it.
+
+5. **Structural census.** A finite decidable predicate re-run over the artifact — W1–W4 on the netlist, the memory-map / boundary / interrupt checks against the device tree, the RTL construct census. The predicate itself is small and auditable; that is the whole trust.
+
+The ladder is exactly where the remaining trust concentrates: (1)–(2) hand back something independently verifiable, while (3) rests on a physics model and (4) on a reference implementation — which is why the analog models and the ISA oracle sit next to the [axiom register](axioms.md)'s EXTERN entries. The taxonomy is made precise in the project's Lean skeleton (`lean/`, `Prelude/Certificates`), where each archetype is a typed certificate whose soundness axiom is exactly its anchor, and every layer L0–L7 carries at least one certificate-backed, `sorry`-free leaf.
+
 ## Status
 
 **Open mathematics** (M1–M8 in [axioms.md](axioms.md)): M2 (the screening exponent) and M5 (the bridge theorem) are the two the project's structure most depends on; M1 (uniqueness for stationary drift–diffusion) is the only one that is open *mathematics* rather than open *formalisation*.
