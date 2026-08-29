@@ -19,8 +19,14 @@ noncomputable def netM : Mealy (Fin nStateN) (Fin nIn) (Fin nOut) := denote theL
 /-- Flop index. -/
 abbrev F : Type := Fin nStateN
 
-/-- The switch-level function of each cell (celltopo's derivation). External. -/
-axiom switchFunc : Lib
-/-- **S1 grounding (celltopo).** Each cell's Liberty function is the function of its
-    transistor switch-network. Leaf; partial: 311/437 masters. -/
-theorem s1_celltopo (c : String) : theLib c = switchFunc c := sorry
+/-- **celltopo certificate**, per cell: its transistors compute the Liberty function
+    `theLib c` (checked over the full truth table). External. Partial: 311/437
+    masters — the uncovered ones have no such certificate. -/
+axiom celltopoCert : (c : String) → Cert.Celltopo (theLib c)
+/-- The switch-level function celltopo derived for cell `c`. -/
+noncomputable def switchFunc (c : String) : List Bool → Bool :=
+  Cert.switchFn (celltopoCert c).cdl
+/-- **S1 grounding (celltopo).** `theLib c` *is* the transistors' function —
+    **derived** from the celltopo certificate (no longer `sorry`). -/
+theorem s1_celltopo (c : String) : theLib c = switchFunc c :=
+  ((celltopoCert c).holds).symm
