@@ -12,7 +12,7 @@ axiom nStateR : Nat
 /-- The RTL primitives' semantics (and / or / not / mux / …). External. -/
 axiom rtlLib : Lib
 /-- The elaborated RTL as a bit-level netlist. External. -/
-axiom theRTL : Netlist nStateR
+axiom theRTL : Netlist nIn nStateR nOut
 /-- `⟦RTL⟧`. -/
 noncomputable def rtlM : Mealy (Fin nStateR) (Fin nIn) (Fin nOut) := denote rtlLib theRTL
 /-- RTL register-bit index. -/

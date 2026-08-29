@@ -8,7 +8,7 @@ count `nStateN`) with the same machine, each class under its licence.
 namespace ThinkingSand.L3
 
 /-- The reduced netlist `N′`. External. -/
-axiom reducedNetlist : Netlist nStateN
+axiom reducedNetlist : Netlist nIn nStateN nOut
 /-- `Mealy(N′)`. -/
 noncomputable def netM' : Mealy (Fin nStateN) (Fin nIn) (Fin nOut) := denote theLib reducedNetlist
 /-- **Step 3.** The deletions preserve the machine. Leaf: per-class certificates. -/

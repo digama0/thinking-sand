@@ -38,9 +38,10 @@ axiom checkRefutation_sound : ∀ φ π, checkRefutation φ π = true → Unsat 
 /-- The **miter** of two netlists under a library: the Tseitin CNF of "`A` and `B`,
     on shared inputs and current state, differ on some output or next-state bit".
     A construction (`abc miter -c; strash; write_cnf`); pinned by type here. -/
-axiom miterCNF {nState : Nat} : Lib → Netlist nState → Netlist nState → CNF
+axiom miterCNF {nIn nState nOut : Nat} :
+    Lib → Netlist nIn nState nOut → Netlist nIn nState nOut → CNF
 /-- The miter faithfully encodes equivalence: an UNSAT miter means the two netlists
     denote the *same* machine. (Tseitin-encoding soundness; polarity
     falsification-tested — see `cec/trail-cec.sh`.) -/
-axiom miterCNF_sound {nState : Nat} (lib : Lib) (A B : Netlist nState) :
+axiom miterCNF_sound {nIn nState nOut : Nat} (lib : Lib) (A B : Netlist nIn nState nOut) :
     Unsat (miterCNF lib A B) → MealyEq (denote lib A) (denote lib B)

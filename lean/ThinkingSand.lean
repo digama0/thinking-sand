@@ -7,3 +7,4 @@ import ThinkingSand.L4
 import ThinkingSand.L5
 import ThinkingSand.L6
 import ThinkingSand.L7
+import ThinkingSand.Examples

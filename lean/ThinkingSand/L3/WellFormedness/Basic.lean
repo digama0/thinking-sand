@@ -9,6 +9,6 @@ so `WellFormed` is documentary rather than a hypothesis of `denote`.
 namespace ThinkingSand.L3
 
 /-- The conjunction **W1–W4** on a netlist (finite structural check). -/
-axiom WellFormed : Netlist nStateN → Prop
+axiom WellFormed : Netlist nIn nStateN nOut → Prop
 /-- Leaf: the W1–W4 checker, asserted correct. -/
 theorem netlist_wellFormed : WellFormed theNetlist := sorry

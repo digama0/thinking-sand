@@ -29,20 +29,20 @@ theorem CommutesM.congr {a b : Mealy F (Fin nIn) (Fin nOut)} {ρ : R → F}
 def Commutes (ρ : R → F) : Prop := CommutesM netM ρ
 
 /-! ## Trail snapshots — concrete netlist data, one per `trail-cec.sh` boundary. -/
-axiom s0 : Netlist nStateN   -- front end: proc/flatten/memory/opt/techmap/dfflibmap
-axiom s1 : Netlist nStateN   -- after `fx`
-axiom s2 : Netlist nStateN   -- after `mfs`
-axiom s3 : Netlist nStateN   -- after `strash`
-axiom s4 : Netlist nStateN   -- after rewrite/refactor/balance
-axiom s5 : Netlist nStateN   -- after `fraig`
-axiom s6 : Netlist nStateN   -- after `amap`
-axiom s7 : Netlist nStateN   -- after `&dch`/`&nf`
+axiom s0 : Netlist nIn nStateN nOut   -- front end: proc/flatten/memory/opt/techmap/dfflibmap
+axiom s1 : Netlist nIn nStateN nOut   -- after `fx`
+axiom s2 : Netlist nIn nStateN nOut   -- after `mfs`
+axiom s3 : Netlist nIn nStateN nOut   -- after `strash`
+axiom s4 : Netlist nIn nStateN nOut   -- after rewrite/refactor/balance
+axiom s5 : Netlist nIn nStateN nOut   -- after `fraig`
+axiom s6 : Netlist nIn nStateN nOut   -- after `amap`
+axiom s7 : Netlist nIn nStateN nOut   -- after `&dch`/`&nf`
 
 /-! ## The per-pass certificate — one shape, applied seven times. -/
 
 /-- A checked refutation of the miter of two snapshots (the tool's DRAT output plus
     the fact the checker returned `true`). -/
-structure PassCert (A B : Netlist nStateN) where
+structure PassCert (A B : Netlist nIn nStateN nOut) where
   refut   : Refutation
   checked : checkRefutation (miterCNF theLib A B) refut = true
 

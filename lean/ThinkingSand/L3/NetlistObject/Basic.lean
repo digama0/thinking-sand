@@ -13,7 +13,7 @@ axiom nStateN : Nat
 /-- The standard-cell library (Liberty). External. -/
 axiom theLib : Lib
 /-- The hardened netlist `N` (parsed `ChipTop.mapped.v` / DEF). External. -/
-axiom theNetlist : Netlist nStateN
+axiom theNetlist : Netlist nIn nStateN nOut
 /-- `Mealy(N)`. -/
 noncomputable def netM : Mealy (Fin nStateN) (Fin nIn) (Fin nOut) := denote theLib theNetlist
 /-- Flop index. -/
