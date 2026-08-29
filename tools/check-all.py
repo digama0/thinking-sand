@@ -34,6 +34,12 @@ if "--md" in sys.argv[1:]:
           "no program over shipped data can reach.\n")
 
 rc = 0
+# The cross-cutting seams first: what an end-to-end theorem must compose, before
+# the per-layer internal obligations that the seams connect.
+r = subprocess.run([sys.executable, str(HERE / "check-interfaces.py"), *sys.argv[1:]])
+rc |= r.returncode
+if "--md" not in sys.argv[1:]:
+    print()
 for n in ORDER:
     r = subprocess.run([sys.executable, str(HERE / f"check-l{n}.py"), *sys.argv[1:]])
     rc |= r.returncode

@@ -100,6 +100,14 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   trivial induction over the L3 one-step hypothesis); `trace_refines` composes it
   with `l3_commutes` (proved) and `reset_corr`, so it is conditional on exactly that
   one open reset leaf.
+- **`EndToEnd.lean`** composes the whole tower: `chip_realises_isa : dieBeh = isaBeh`
+  (the physical die and the ISA reference agree on every pad-trace) type-checks by
+  chaining the proved netlist↔RTL middle (`trace_refines`) between four named
+  **interface axioms** — the seams still owned by proof-phase layers. `#print axioms
+  chip_realises_isa` is the exact gap ledger: the four `iface_*`, the open leaves
+  `frontEndCommutes`/`reset_corr` (the latter as `sorryAx`), and the trust anchors.
+  These seams are scored on the book scoreboard as the new `IF/*` section
+  (`tools/check-interfaces.py`) — the connective tissue the per-layer boards omit.
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.
