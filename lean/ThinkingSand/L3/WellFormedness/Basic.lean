@@ -8,7 +8,13 @@ so `WellFormed` is documentary rather than a hypothesis of `denote`.
 -/
 namespace ThinkingSand.L3
 
-/-- The conjunction **W1–W4** on a netlist (finite structural check). -/
+/-- The conjunction **W1–W4** on a netlist. -/
 axiom WellFormed : Netlist nIn nStateN nOut → Prop
-/-- Leaf: the W1–W4 checker, asserted correct. -/
-theorem netlist_wellFormed : WellFormed theNetlist := sorry
+/-- The finite W1–W4 checker (structural census), asserted correct. -/
+axiom w1w4 : Netlist nIn nStateN nOut → Bool
+axiom w1w4_sound : ∀ nl, w1w4 nl = true → WellFormed nl
+/-- The census result: the checker passed on `N`. External (archetype ⑤). -/
+axiom wellFormedCensus : Cert.Census w1w4 theNetlist
+/-- **N is well-formed** — derived from the census, no longer `sorry`. -/
+theorem netlist_wellFormed : WellFormed theNetlist :=
+  w1w4_sound _ wellFormedCensus.checked

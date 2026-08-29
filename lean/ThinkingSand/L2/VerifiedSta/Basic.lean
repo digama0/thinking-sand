@@ -1,14 +1,18 @@
 import ThinkingSand.Prelude
 /-!
-# L2/02 — Verified Sta
+# L2/02 — verified STA (the conservative-bound archetype)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L2-timing/02-verified-sta.md`.
+`spicecheck` screens each cell's Liberty delay against an ngspice/BSIM4 simulation
+and certifies Liberty is conservative (`measured ≤ specBound`); the nine-corner STA
+and the power-grid M-matrix cert share this shape. Trust anchor: the physical model
+plus monotonicity (archetype ③) — not an independent re-check.
 -/
 namespace ThinkingSand.L2.VerifiedSta
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+/-- A cell's physical model (BSIM4 SPICE deck). External. -/
+axiom cellModel : PhysModel
+/-- `spicecheck`'s screen: the Liberty number bounds the SPICE measurement. External. -/
+axiom spiceBound : ConservativeBound cellModel
+/-- **Liberty is conservative** for this cell. -/
+theorem liberty_conservative : measured cellModel ≤ specBound cellModel := spiceBound.checked

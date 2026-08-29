@@ -30,3 +30,14 @@ theorem trace_corr (h : Commutes rho) (s : Val F) (inps : List (Val (Fin nIn))) 
 theorem trace_refines (inps : List (Val (Fin nIn))) :
     netM.trace resetF inps = rtlM.trace resetR inps := by
   rw [trace_corr l3_commutes resetF inps, reset_corr]
+
+/-! ## The `cosim` oracle (archetype ④) — the executable α anchor. -/
+
+/-- The RTL execution and the golden ISA model (spike). External. -/
+axiom theExec : Cert.Exec
+axiom theGolden : Cert.Golden
+/-- `cosim`'s certificate: zero PC/writeback/CSR mismatches over the run. External. -/
+axiom cosimCert : Cert.OracleTrace theExec theGolden
+/-- **The RTL matches the golden ISA on the checked run** — the executable α anchor,
+    complementing `trace_refines` (the proof-side statement) with the oracle. -/
+theorem cosim_matches : Cert.mismatches theExec theGolden = 0 := cosimCert.checked
