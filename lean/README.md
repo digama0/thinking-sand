@@ -35,6 +35,23 @@ refutation with the fact `checkRefutation (miterCNF theLib A B) refut = true`. I
 - An **open** or **not-yet-formalized** obligation is a `theorem … := sorry`.
 - `#print axioms <thm>` lists the exact trusted base.
 
+## Certificate archetypes (`Prelude/Certificate` + `Prelude/Certificates`)
+
+The scoreboard's ~25 executable checkers collapse to **five archetypes**, ordered by
+trust-anchor strength (distance to a self-checking proof):
+
+| # | archetype | tools | anchor | wired leaf |
+|---|---|---|---|---|
+| ① | functional, re-checkable | celltopo, CEC/trail | `ttEq_sound` / `checkRefutation_sound`+`miterCNF_sound` | `L3.s1_celltopo`, `L3.l3_commutes` |
+| ② | connectivity witness | routecheck | `routecheck_sound` | `L1.ExtractionLvs.connected` |
+| ③ | conservative bound | spicecheck, STA, power-grid | a trusted physical model + monotonicity | `L2.VerifiedSta.liberty_conservative` |
+| ④ | oracle trace | cosim, b3-smoke | a golden model (spike) | `L5.cosim_matches` |
+| ⑤ | structural census | W1–W4, memmap, boundary, comb-checks, isa-scope, … | the (small) re-runnable predicate | `L3.netlist_wellFormed`, `L4…`, `L6…`, `L7…` |
+
+(EXTERN — datasheets/oscillator/open-mathematics — is *not* a certificate; it is
+axiom-register.) Every layer L0–L7 now carries at least one `sorry`-free,
+certificate-backed leaf, each of which shows its archetype's anchor in `#print axioms`.
+
 ## Layout
 
 Mirrors the book: one folder per level, a sub-folder per subchapter.
@@ -42,7 +59,7 @@ Mirrors the book: one folder per level, a sub-folder per subchapter.
 ```
 ThinkingSand.lean                          -- root: imports Prelude + L0…L7 only
 ThinkingSand/
-  Prelude/{Core,Graph,Certificate}.lean   -- the shared vocabulary
+  Prelude/{Core,Graph,Certificate,Certificates}.lean  -- vocabulary + certificate archetypes
   L0.lean … L7.lean                        -- per-level aggregators (import their subchapters)
   L0/CellEnclosures.lean                   -- per-subchapter aggregator (imports its Basic + extras)
   L0/CellEnclosures/Basic.lean             -- the content
