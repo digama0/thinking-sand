@@ -66,3 +66,9 @@ theorem tiny_eq_tiny2 : MealyEq (denote lib tiny) (denote lib tiny2) := by
         show (denote lib tiny).out s i 0 = (denote lib tiny2).out s i 0
         rw [tiny_out, tiny2_out]
     | ⟨v + 1, hv⟩ => exact absurd hv (by omega)
+
+/-- The mini-CEC lifts to behaviour: `tiny` and `tiny2` emit the same output trace
+    from any state on any input sequence. -/
+theorem tiny_trace_eq (s : Fin 1 → Bool) (inps : List (Fin 3 → Bool)) :
+    (denote lib tiny).trace s inps = (denote lib tiny2).trace s inps :=
+  tiny_eq_tiny2.trace_eq s inps

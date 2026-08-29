@@ -46,6 +46,15 @@ def Mealy.trace {S I O : Type} (m : Mealy S I O) : Val S → List (Val I) → Li
   | _, []      => []
   | s, i :: is => m.out s i :: m.trace (m.next s i) is
 
+/-- Equivalent machines produce equal traces from any state (no `sorry`). -/
+theorem MealyEq.trace_eq {S I O : Type} {a b : Mealy S I O} (h : MealyEq a b)
+    (s : Val S) (inps : List (Val I)) : a.trace s inps = b.trace s inps := by
+  induction inps generalizing s with
+  | nil => rfl
+  | cons i is ih =>
+    show a.out s i :: a.trace (a.next s i) is = b.out s i :: b.trace (b.next s i) is
+    rw [h.2 s i, h.1 s i, ih (b.next s i)]
+
 /-- Injective / surjective / bijective, self-contained (no mathlib dependency). -/
 def Injective {α β : Type} (f : α → β) : Prop := ∀ ⦃a b⦄, f a = f b → a = b
 def Surjective {α β : Type} (f : α → β) : Prop := ∀ b, ∃ a, f a = b
