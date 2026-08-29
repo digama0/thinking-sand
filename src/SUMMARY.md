@@ -72,6 +72,7 @@
 [Appendix: Axioms — the register](axioms.md)
 [Appendix: Findings — measured data](findings.md)
 [Appendix: Scoreboard — checker results](scoreboard.md)
+[Appendix: The seams — where the layers meet](seams.md)
 [Appendix: Reading list](reading-list.md)
 [Appendix: Bibliography](bibliography.md)
 [Appendix: Data provenance](data-provenance.md)
