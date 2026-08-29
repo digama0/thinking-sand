@@ -50,6 +50,8 @@ A determinism check (same run, twice, same netlist) is still worth pinning as a 
 2. Define the ρ format (bijection + constants-with-proofs + clone classes + polarity + reset map) as the interface [04](04-equivalence-certificates.md) consumes.
 3. If reproduction fails: fall back to *inference* — name-hint matching plus simulation-based candidate pairing, then per-pair verification. Strictly worse (the witness becomes a search result), but the verification step is the same either way.
 
+*Interface (base case).* The reset map recorded in ρ is the [`S-reset`](../seams.md#s-reset--matched-reset) seam: the base case of L5's temporal lift, `rename ρ resetF = resetR`. It is the one `sorryAx` in the end-to-end theorem's axiom base — the induction anchor without which the two machines could agree step-for-step yet start from unrelated states. [L4/03](../L4-rtl-semantics/03-x-and-reset.md)'s "no flop carries a power-up value" is the necessary precursor, not the ρ-image equality itself.
+
 ## Effort
 
 The experiment: days to weeks of flow wrangling. It is the highest information-per-effort action available in the entire project, which is why the repository README's "where to start" lists it first.

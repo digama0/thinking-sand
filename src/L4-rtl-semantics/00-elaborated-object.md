@@ -45,6 +45,8 @@ The generator is heavily parameterised — the whole SoC is a Scala configuratio
 2. Extract and record the elaborated configuration from the generator run.
 3. State scheduler independence precisely, even if its proof is deferred — the statement is the layer's honesty about what the LRM relationship is.
 
+*Interface (down to L3).* The [`S-frontend`](../seams.md#s-frontend--the-rtl-front-end) seam is the still-open factor of L3's `l3_commutes`: that the Yosys front-end (`proc`/`techmap`/`flatten`) producing the synthesis trail's head `s0` from this `⟦RTL⟧` preserves the cone functions. The trail `s0 → … → N` is certificate-checked pass by pass; this first hop, from the elaborated object to the trail head, is not — the last trusted step inside an otherwise-proved equivalence.
+
 ## Effort
 
 Weeks for the definition; the deferred scheduler-independence proof is the only open-ended item and is severable.

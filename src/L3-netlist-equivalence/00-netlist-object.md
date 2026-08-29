@@ -47,6 +47,8 @@ Two facts that took the project a while to get right:
 2. The ~30-line semantics, written once, with its four preconditions imported from [01](01-well-formedness.md) as hypotheses rather than assumptions.
 3. The pin-direction table (43 names, declared not inferred — `tools/netgraph.py`'s table is the prototype) promoted into the semantics as the library signature.
 
+*Interface (below).* This object is where the physical chain hands off to the functional chain. The [`S-extract`](../seams.md#s-extract--extraction-and-grounding) seam is the theorem that the extracted layout — celltopo-grounded cells ([L0](../L0-device-physics/09-cut-discipline.md)), routecheck connectivity ([L1](../L1-geometry/02-extraction-lvs.md)), LVS device-match — actually *is* this `theNetlist`. It composes three certificates that each pass on the scoreboard but that no obligation here joins into one behaviour equality; that composition, not any single check, is the open work.
+
 ## Effort
 
 Weeks. This is the cleanest formal artifact in the entire stack — the reason the bottom-up route was attractive before L4's census tax was measured — and it should be built early since every other file in L3 types against it.
