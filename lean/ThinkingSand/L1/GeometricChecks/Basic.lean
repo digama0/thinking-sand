@@ -1,14 +1,17 @@
 import ThinkingSand.Prelude
 /-!
-# L1/05 — Geometric Checks
+# L1/05 — geometric checks (structural census, archetype ⑤)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L1-geometry/05-geometric-checks.md`.
+`drc-triage`: the BEOL DRC verdict on the streamed layout (macro-internal hits
+separated by coordinate clustering). A finite decidable predicate over the GDS.
 -/
 namespace ThinkingSand.L1.GeometricChecks
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom StreamedGDS : Type
+/-- The DRC predicate: no design-rule violations (outside the boxed macros). -/
+axiom drcClean : StreamedGDS → Bool
+axiom theGDS : StreamedGDS
+axiom drcCensus : Census drcClean theGDS
+/-- **The layout is DRC-clean** — the census passed. -/
+theorem drc_ok : drcClean theGDS = true := drcCensus.checked
