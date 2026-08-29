@@ -1,14 +1,32 @@
-import ThinkingSand.Prelude
+import ThinkingSand.L3.EquivalenceCertificates.Basic
 /-!
-# L5/01 — Refinement
+# L5/01 — Refinement (the temporal lift)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L5-microarchitecture/01-refinement.md`.
+L3 proves a *one-step* identity (`Commutes ρ`). This is where it is lifted across
+cycles: from matched reset, `Mealy(N)` and `⟦RTL⟧` produce the same output trace on
+every input sequence. Because ρ is a value-renaming (no retiming), the state is
+*shared*, so the induction is trivial — `trace_corr` below is `sorry`-free; only the
+open reset correspondence keeps `trace_refines` conditional.
 -/
-namespace ThinkingSand.L5.Refinement
+namespace ThinkingSand.L5
+open ThinkingSand ThinkingSand.L3 ThinkingSand.L4
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
+/-- The lift's engine: if corresponded states step to corresponded states and agree
+    on outputs (the L3 one-step commutation `h`), then from any corresponded state
+    the two machines produce the same trace. Pure induction — no `sorry`. -/
+theorem trace_corr (h : Commutes rho) (s : Val F) (inps : List (Val (Fin nIn))) :
+    netM.trace s inps = rtlM.trace (Val.rename rho s) inps := by
+  induction inps generalizing s with
+  | nil => rfl
+  | cons i is ih =>
+    obtain ⟨hn, ho⟩ := h s i
+    show netM.out s i :: netM.trace (netM.next s i) is
+       = rtlM.out (Val.rename rho s) i :: rtlM.trace (rtlM.next (Val.rename rho s) i) is
+    rw [ho, ih (netM.next s i), hn]
 
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+/-- **L5 — the temporal lift.** From matched reset, `Mealy(N)` and `⟦RTL⟧` produce
+    the same output trace on every input sequence. Conditional on the L3 goal
+    `l3_commutes` (proved) and the reset correspondence `reset_corr` (open). -/
+theorem trace_refines (inps : List (Val (Fin nIn))) :
+    netM.trace resetF inps = rtlM.trace resetR inps := by
+  rw [trace_corr l3_commutes resetF inps, reset_corr]

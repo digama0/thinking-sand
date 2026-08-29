@@ -77,6 +77,12 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   mini-CEC): a restructured circuit `AND2;NOR2;BUF` denotes the same machine as
   `AND2;OR2;INV`, kernel-verified with *no* miter axiom — what a `PassCert` asserts,
   here actually checked.
+- **L5/01 (`trace_refines`)** lifts the one-step L3 goal across cycles: from matched
+  reset the two machines produce the same output trace on every input sequence. The
+  induction engine `trace_corr` is **`sorry`-free** (the state is shared, so it is a
+  trivial induction over the L3 one-step hypothesis); `trace_refines` composes it
+  with `l3_commutes` (proved) and `reset_corr`, so it is conditional on exactly that
+  one open reset leaf.
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.

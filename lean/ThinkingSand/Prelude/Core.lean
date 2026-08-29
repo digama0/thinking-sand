@@ -40,6 +40,12 @@ theorem MealyEq.trans {S I O : Type} {a b c : Mealy S I O}
     (h₁ : MealyEq a b) (h₂ : MealyEq b c) : MealyEq a c :=
   ⟨fun s i => (h₁.1 s i).trans (h₂.1 s i), fun s i => (h₁.2 s i).trans (h₂.2 s i)⟩
 
+/-- Run a machine from a state on an input sequence, collecting the output at each
+    cycle. The behavioural (trace) semantics used by the L5 temporal lift. -/
+def Mealy.trace {S I O : Type} (m : Mealy S I O) : Val S → List (Val I) → List (Val O)
+  | _, []      => []
+  | s, i :: is => m.out s i :: m.trace (m.next s i) is
+
 /-- Injective / surjective / bijective, self-contained (no mathlib dependency). -/
 def Injective {α β : Type} (f : α → β) : Prop := ∀ ⦃a b⦄, f a = f b → a = b
 def Surjective {α β : Type} (f : α → β) : Prop := ∀ b, ∃ a, f a = b
