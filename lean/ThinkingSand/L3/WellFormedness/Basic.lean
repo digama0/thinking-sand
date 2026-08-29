@@ -2,14 +2,13 @@ import ThinkingSand.L3.NetlistObject.Basic
 /-!
 # L3/01 — well-formedness (W1–W4)
 
-The preconditions that make `Mealy(N)` well-defined: the combinational graph is
-acyclic, every net has a single driver, etc. A finite structural check on `N`.
+The structural preconditions on `N` (acyclic combinational graph, single driver, …).
+In this model `denote` is total regardless (out-of-range fanin defaults to `false`),
+so `WellFormed` is documentary rather than a hypothesis of `denote`.
 -/
 namespace ThinkingSand.L3
 
-/-- The conjunction **W1–W4** on a netlist. -/
-axiom WellFormed : Netlist → Prop
-
-/-- Leaf: the W1–W4 checker (finite structural checks); the checker is asserted
-    correct. Makes each `netM.m.next` cone total. -/
+/-- The conjunction **W1–W4** on a netlist (finite structural check). -/
+axiom WellFormed : Netlist nStateN → Prop
+/-- Leaf: the W1–W4 checker, asserted correct. -/
 theorem netlist_wellFormed : WellFormed theNetlist := sorry

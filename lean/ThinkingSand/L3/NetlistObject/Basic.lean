@@ -2,29 +2,25 @@ import ThinkingSand.Prelude
 /-!
 # L3/00 — the netlist object
 
-`N` and `Mealy(N)`, built from the per-cell Boolean functions (**S1**). The netlist
-and the library are external artifacts; `netlistSem` is S1. Grounding S1 in
-transistors is `celltopo` (leaf below).
+`N` is concrete data (`Netlist`); `Mealy(N) = denote theLib theNetlist`. The
+library's cell functions are grounded in transistors by celltopo (**S1**). One
+universal `Lib` interprets every cell/op name appearing along the trail.
 -/
 namespace ThinkingSand.L3
 
-/-- The hardened netlist `N` (parsed `ChipTop.mapped.v` / DEF). External. -/
-axiom theNetlist : Netlist
-
+/-- Number of netlist flops. External. -/
+axiom nStateN : Nat
 /-- The standard-cell library (Liberty). External. -/
-axiom theLib : CellLib
+axiom theLib : Lib
+/-- The hardened netlist `N` (parsed `ChipTop.mapped.v` / DEF). External. -/
+axiom theNetlist : Netlist nStateN
+/-- `Mealy(N)`. -/
+noncomputable def netM : Mealy (Fin nStateN) (Fin nIn) (Fin nOut) := denote theLib theNetlist
+/-- Flop index. -/
+abbrev F : Type := Fin nStateN
 
-/-- `Mealy(N)` — the netlist machine (S1 on the artifact). -/
-noncomputable def netM : Sys := netlistSem theNetlist theLib
-
-/-- Flop index of the netlist machine. -/
-abbrev F : Type := netM.S
-
-/-- The Boolean function of a master's transistor switch-network (celltopo's
-    derivation). External output of the tool run. -/
-axiom switchFunc : String → BoolFun String
-
-/-- **S1 grounding (celltopo).** Each combinational master's Liberty function *is*
-    the function of its switch-network. Leaf: `celltopo` emits the conducting-path
-    formula (a certificate) and asserts this equality. Partial: 311/437 masters. -/
-theorem s1_celltopo (m : String) : theLib.func m = switchFunc m := sorry
+/-- The switch-level function of each cell (celltopo's derivation). External. -/
+axiom switchFunc : Lib
+/-- **S1 grounding (celltopo).** Each cell's Liberty function is the function of its
+    transistor switch-network. Leaf; partial: 311/437 masters. -/
+theorem s1_celltopo (c : String) : theLib c = switchFunc c := sorry

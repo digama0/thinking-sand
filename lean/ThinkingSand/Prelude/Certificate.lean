@@ -1,8 +1,12 @@
-import ThinkingSand.Prelude.Core
+import ThinkingSand.Prelude.Graph
 /-!
-`ThinkingSand.Prelude.Certificate` — the certificate vocabulary: a claim we can
-check *without* trusting the tool that produced it. A leaf of a proof is then
-`(checker asserted correct) applied to (tool ran and returned true)`.
+`ThinkingSand.Prelude.Certificate` — the full description of an equivalence
+certificate: a **refutation of the miter of two concrete netlists**, checked
+outside the tool that produced it.
+
+Two trusted lines only, both precise: the proof `checkRefutation` is sound
+(`checkRefutation_sound`), and the miter faithfully encodes equivalence
+(`miterCNF_sound`). Everything a `PassCert` needs is then derivable.
 -/
 namespace ThinkingSand
 
@@ -19,10 +23,24 @@ def cnfHolds (a : Assign) (φ : CNF) : Bool := φ.all (clauseHolds a)
 /-- `φ` is unsatisfiable. -/
 def Unsat (φ : CNF) : Prop := ∀ a, cnfHolds a φ = false
 
-/-- A refutation trace (DRAT/LRAT); grammar pinned, checker below. -/
-axiom Refutation : Type
-/-- An independent proof checker (drat-trim / lrat-check). -/
+/-- A DRAT refutation: the clause-addition/deletion trace a SAT solver emits and
+    `drat-trim` / `lrat-check` replays. -/
+inductive DratStep
+  | add (c : Clause)
+  | del (c : Clause)
+abbrev Refutation := List DratStep
+
+/-- The independent proof checker (drat-trim / lrat-check). -/
 axiom checkRefutation : CNF → Refutation → Bool
-/-- The checker is asserted correct: a `true` verdict entails unsatisfiability.
-    (This is the one trusted line behind every SAT-shaped leaf.) -/
+/-- The checker is asserted correct: a `true` verdict entails unsatisfiability. -/
 axiom checkRefutation_sound : ∀ φ π, checkRefutation φ π = true → Unsat φ
+
+/-- The **miter** of two netlists under a library: the Tseitin CNF of "`A` and `B`,
+    on shared inputs and current state, differ on some output or next-state bit".
+    A construction (`abc miter -c; strash; write_cnf`); pinned by type here. -/
+axiom miterCNF {nState : Nat} : Lib → Netlist nState → Netlist nState → CNF
+/-- The miter faithfully encodes equivalence: an UNSAT miter means the two netlists
+    denote the *same* machine. (Tseitin-encoding soundness; polarity
+    falsification-tested — see `cec/trail-cec.sh`.) -/
+axiom miterCNF_sound {nState : Nat} (lib : Lib) (A B : Netlist nState) :
+    Unsat (miterCNF lib A B) → MealyEq (denote lib A) (denote lib B)

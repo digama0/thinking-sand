@@ -6,25 +6,34 @@ is the machine-checkable spine of the book: the *statements* are real Lean, the
 *proofs* are `sorry`, and the boundary between "checked" and "assumed" is explicit
 and auditable with `#print axioms`.
 
+## The data model
+
+Machines are **not primitive functions** — they are the *denotation of concrete
+netlist data*, the same data type RTL and DEF parse into:
+
+- `Netlist nState` — a combinational gate graph: an `Array Gate` (each a cell name
+  + fanin signal indices), plus `outSrc`/`nextSrc` naming the driver of each
+  primary output / flop `D`, over the shared pads `nIn`/`nOut`.
+- `Lib := String → List Bool → Bool` — each cell's Boolean function (grounded in
+  transistors by L0/celltopo).
+- `denote lib nl : Mealy (Fin nState) (Fin nIn) (Fin nOut)` — the semantics
+  (evaluate the gates in order, read the outputs / next-state). `⟦RTL⟧` and
+  `Mealy(N)` are both `denote _ _`.
+
+A **certificate** is fully described data too: `miterCNF lib A B : CNF` is the
+miter of two netlists, `Refutation` is a DRAT trace, and a `PassCert A B` bundles a
+refutation with the fact `checkRefutation (miterCNF theLib A B) refut = true`. Its
+`equiv` is `miterCNF_sound ∘ checkRefutation_sound` — a real proof, no `sorry`.
+
 ## Conventions
 
-- **Grammar types** — what a tool *could* emit — are defined as precisely as we
-  can (`Netlist`, `CellLib`, `CNF`, `Refutation`, …).
-- A **concrete artifact** from a tool run is an `axiom` (its type is pinned, its
-  value lives outside Lean): `axiom theNetlist : Netlist`.
-- A **checker** and its **soundness** are `axiom`s. A leaf the checker actually
-  discharged (tool ran, returned `true`) is then a *real theorem*:
-
-  ```
-  theorem trail_perPass (k : Nat) : Unsat (trailMiter k) :=
-    checkRefutation_sound _ _ (trail_checked k)     -- no `sorry`
-  ```
-
+- A **concrete artifact** from a tool run is an `axiom` (type pinned, value external):
+  `axiom theNetlist : Netlist nStateN`, `axiom s0 : Netlist nStateN`, ….
+- The only **trusted lines** are two soundness `axiom`s: `checkRefutation_sound`
+  (the proof checker) and `miterCNF_sound` (the miter faithfully encodes
+  equivalence). Everything a certificate needs derives from them.
 - An **open** or **not-yet-formalized** obligation is a `theorem … := sorry`.
-- `#print axioms <thm>` lists the exact trusted base. E.g. `trail_perPass` depends
-  only on `[checkRefutation, checkRefutation_sound, trailMiter, trailRefutation,
-  trail_checked]` — no `sorryAx`; `l3_commutes` shows `sorryAx` plus the external
-  data it rests on.
+- `#print axioms <thm>` lists the exact trusted base.
 
 ## Layout
 
@@ -49,19 +58,17 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
 ## Status
 
 - **L3** (netlist ↔ RTL) and **L4/00** (the RTL object) are fleshed out as the
-  worked example: `Definitions` (`Sys`, `Mealy`, `ρ : R → F`, …) and the one-step
-  goal `Commutes ρ` (`N_f = δ_r ∘ ρ`). `l3_commutes` is a **real, `sorry`-free
-  proof** — it chains `MealyEq` along the trail (`netM ≡ s7 ≡ … ≡ s0`) and
-  transports ρ-commutation from `s0`. Its whole trusted base is the leaf axioms:
-  `#print axioms l3_commutes` lists the artifacts, the checker + its soundness,
-  the eight snapshots `s0…s7`, the seven per-pass certificates `c01…c67` (each a
-  `PassCert`: miter + refutation + checker-returned-`true` + capture-soundness),
-  the deletion/mapping leaves `reduce_preserves` + `snap7_eq`, and the one
-  still-open factor `frontEndCommutes` — **no `sorryAx`**. The seven per-pass
-  proofs are all one shape, `PassCert.equiv` (`captures ∘ checkRefutation_sound`);
-  `s0_eq_s7` composes them and `netM_eq_snap7` is *derived*
-  (`reduce_preserves.trans snap7_eq`). `reset_corr` / `rho_bijective` stay `sorry`
-  (they feed the L5 lift, not this step).
+  worked example. The one-step goal `Commutes ρ` (`N_f = δ_r ∘ ρ`) is a **real,
+  `sorry`-free proof** — it chains `MealyEq` along the trail
+  (`⟦N⟧ ≡ ⟦s7⟧ ≡ … ≡ ⟦s0⟧`) and transports ρ-commutation from `⟦s0⟧`. The eight
+  snapshots `s0…s7` are `Netlist` **data**; each per-pass step is a `PassCert`
+  (a refutation of `miterCNF theLib sₖ sₖ₊₁`), and all seven share one form,
+  `PassCert.equiv = miterCNF_sound ∘ checkRefutation_sound`; `s0_eq_s7` composes
+  them and `netM_eq_snap7` is *derived* (`reduce_preserves.trans snap7_eq`).
+  `#print axioms l3_commutes` lists exactly: the two soundness axioms, the netlist
+  artifacts + `c01…c67`, the leaves `reduce_preserves`/`snap7_eq`, and the one
+  still-open factor `frontEndCommutes` — **no `sorryAx`**. `reset_corr` /
+  `rho_bijective` stay `sorry` (they feed the L5 lift, not this step).
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.
