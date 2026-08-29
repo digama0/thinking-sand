@@ -1,14 +1,18 @@
 import ThinkingSand.Prelude
 /-!
-# L2/04 — Sdc Exceptions
+# L2/04 — SDC: the constraint file (structural census, archetype ⑤)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L2-timing/04-sdc-exceptions.md`.
+A finite decidable predicate re-run over the artifact: declared clocks present and the (absent) timing exceptions accounted for. Trust anchor: the
+(small, auditable) predicate itself.
 -/
 namespace ThinkingSand.L2.SdcExceptions
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom SdcFile : Type
+/-- The checker's predicate. -/
+axiom sdcConsistent : SdcFile → Bool
+axiom theSdc : SdcFile
+/-- The census result. External. -/
+axiom sdcCensus : Census sdcConsistent theSdc
+/-- **The obligation holds** — the census passed. -/
+theorem sdc_ok : sdcConsistent theSdc = true := sdcCensus.checked

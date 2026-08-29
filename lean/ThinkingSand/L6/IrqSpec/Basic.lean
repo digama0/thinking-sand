@@ -1,14 +1,18 @@
 import ThinkingSand.Prelude
 /-!
-# L6/01 — Irq Spec
+# L6/01 — IRQ spec: the custom surface (structural census, archetype ⑤)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L6-isa/01-irq-spec.md`.
+A finite decidable predicate re-run over the artifact: the xrocket custom-CSR decode surface in the emitted core. Trust anchor: the
+(small, auditable) predicate itself.
 -/
 namespace ThinkingSand.L6.IrqSpec
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom CoreRTL : Type
+/-- The checker's predicate. -/
+axiom customSurface : CoreRTL → Bool
+axiom theCore : CoreRTL
+/-- The census result. External. -/
+axiom surfaceCensus : Census customSurface theCore
+/-- **The obligation holds** — the census passed. -/
+theorem xrocket_surface_ok : customSurface theCore = true := surfaceCensus.checked

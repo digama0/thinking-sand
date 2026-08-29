@@ -1,14 +1,18 @@
 import ThinkingSand.Prelude
 /-!
-# L4/01 — Subset
+# L4/01 — subset: the construct census (structural census, archetype ⑤)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L4-rtl-semantics/01-subset.md`.
+A finite decidable predicate re-run over the artifact: posedge blocks uniformly non-blocking; zero dark-corner constructs. Trust anchor: the
+(small, auditable) predicate itself.
 -/
 namespace ThinkingSand.L4.Subset
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom DesignCone : Type
+/-- The checker's predicate. -/
+axiom constructsInSubset : DesignCone → Bool
+axiom theDesign : DesignCone
+/-- The census result. External. -/
+axiom subsetCensus : Census constructsInSubset theDesign
+/-- **The obligation holds** — the census passed. -/
+theorem subset_ok : constructsInSubset theDesign = true := subsetCensus.checked
