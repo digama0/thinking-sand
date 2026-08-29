@@ -64,11 +64,16 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   snapshots `s0…s7` are `Netlist` **data**; each per-pass step is a `PassCert`
   (a refutation of `miterCNF theLib sₖ sₖ₊₁`), and all seven share one form,
   `PassCert.equiv = miterCNF_sound ∘ checkRefutation_sound`; `s0_eq_s7` composes
-  them and `netM_eq_snap7` is *derived* (`reduce_preserves.trans snap7_eq`).
+  them; `netM_eq_snap7` and `reduce_preserves` are *derived*
+  (the latter from three per-class licences `del_physical`/`del_clock`/`del_buffer`).
   `#print axioms l3_commutes` lists exactly: the two soundness axioms, the netlist
-  artifacts + `c01…c67`, the leaves `reduce_preserves`/`snap7_eq`, and the one
-  still-open factor `frontEndCommutes` — **no `sorryAx`**. `reset_corr` /
+  artifacts + `c01…c67`, the deletion leaves `del_physical/clock/buffer` + `snap7_eq`,
+  and the one still-open factor `frontEndCommutes` — **no `sorryAx`**. `reset_corr` /
   `rho_bijective` stay `sorry` (they feed the L5 lift, not this step).
+- **`Examples/Tiny.lean`** shows the model is not vacuous: the book's tiny circuit
+  `q' = ¬((a·b)+c)` is an actual `Netlist 3 1 1` value over a concrete library, and
+  `tiny_next` / `tiny_out` are proved by `rfl` (only `propext`) — the machine is
+  *computed* from the data, not assumed.
 - Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.
