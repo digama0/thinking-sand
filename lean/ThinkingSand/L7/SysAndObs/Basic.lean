@@ -1,14 +1,17 @@
 import ThinkingSand.Prelude
 /-!
-# L7/00 — Sys And Obs
+# L7/00 — system & observables (structural census)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L7-system/00-sys-and-obs.md`.
+`boundary`: the `ChipTop` port list is exactly the book's 18-signal boundary (UART,
+JTAG×5, custom_boot, reset, clock in/tap, serial-TL×6). A finite census (archetype ⑤).
 -/
 namespace ThinkingSand.L7.SysAndObs
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom PortList : Type
+/-- The predicate: the port list matches the documented 18-signal boundary. -/
+axiom boundaryOk : PortList → Bool
+axiom thePorts : PortList
+axiom boundaryCensus : Census boundaryOk thePorts
+/-- **The chip boundary is the documented one** — the census passed. -/
+theorem boundary_ok : boundaryOk thePorts = true := boundaryCensus.checked

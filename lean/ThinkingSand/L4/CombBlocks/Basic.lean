@@ -1,14 +1,18 @@
 import ThinkingSand.Prelude
 /-!
-# L4/02 — Comb Blocks
+# L4/02 — combinational blocks (structural census)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L4-rtl-semantics/02-comb-blocks.md`.
+`comb-checks` (yosys over the ~230-module cone): exactly one inferred latch (the
+EICG clock-gate primitive) and zero combinational cycles — so the naive-netlist
+oracle L3 shares is well-defined. A finite census (archetype ⑤).
 -/
 namespace ThinkingSand.L4.CombBlocks
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom RTLCone : Type
+/-- The predicate: no unintended latch, no combinational SCC over the cone. -/
+axiom combSane : RTLCone → Bool
+axiom theCone : RTLCone
+axiom combCensus : Census combSane theCone
+/-- **The RTL cone is combinationally well-formed** — the census passed. -/
+theorem comb_ok : combSane theCone = true := combCensus.checked

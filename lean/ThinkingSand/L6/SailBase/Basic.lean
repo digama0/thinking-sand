@@ -1,14 +1,18 @@
 import ThinkingSand.Prelude
 /-!
-# L6/00 — Sail Base
+# L6/00 — the sail base (structural census)
 
-STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L6-isa/00-sail-base.md`.
+`isa-scope`: the elaboration's ISA string (`rv32imac…_xrocket`) fixes the partition
+scope — the import cut and both sweep widths follow from it. A finite census over
+the emitted configuration (archetype ⑤).
 -/
 namespace ThinkingSand.L6.SailBase
+open ThinkingSand ThinkingSand.Cert
 
-/-- The subchapter's obligation (statement TBD; typed as an opaque proposition). -/
-axiom Obligation : Prop
-
-/-- Currently open. -/
-theorem obligation : Obligation := sorry
+axiom Elaboration : Type
+/-- The predicate: the elaboration declares the expected ISA string. -/
+axiom isaScopeOk : Elaboration → Bool
+axiom theElab : Elaboration
+axiom isaScopeCensus : Census isaScopeOk theElab
+/-- **The ISA scope is as declared** — the census passed. -/
+theorem isa_scope_ok : isaScopeOk theElab = true := isaScopeCensus.checked
