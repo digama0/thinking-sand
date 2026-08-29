@@ -129,7 +129,7 @@ The lesson for the architecture below: matched-reset (the `## Statement`'s hypot
 3. The composition theorem: per-cone equivalences + ρ + reset correspondence ⟹ bisimulation.
 4. LRAT checking for residual cones — standard machinery, imported not built.
 
-*Interface (trust anchor).* The soundness of these certificates is the [`S-miter`](../seams.md#s-miter--the-certificate-anchor) seam (`miterCNF_sound`): that the miter CNF faithfully encodes inequivalence, so a refutation proves the machines equal. It is the one seam that is not an inter-layer arrow but a *trust anchor* — every `PassCert` and `l3_commutes` rest on it — and the one dischargeable outright: a verified Tseitin encoding turns it from axiom into theorem.
+*Interface (trust anchor).* The soundness of these certificates is the [`S-miter`](../seams.md#s-miter--the-certificate-anchor) seam ({{#lean miterCNF_sound}}): that the miter CNF faithfully encodes inequivalence, so a refutation proves the machines equal. It is the one seam that is not an inter-layer arrow but a *trust anchor* — every {{#lean PassCert}} and {{#lean l3_commutes}} rest on it — and the one dischargeable outright: a verified Tseitin encoding turns it from axiom into theorem.
 
 ## Effort
 

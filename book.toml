@@ -7,6 +7,14 @@ src = "src"
 [build]
 build-dir = "book"
 
+# Resolve `{{#lean Name}}` to a link to the Lean source, line looked up at build
+# time (tools/mdbook-lean.py). repo/branch/lean-root have sensible defaults.
+[preprocessor.lean]
+command = "python3 tools/mdbook-lean.py"
+repo = "https://github.com/digama0/thinking-sand"
+branch = "master"
+lean-root = "lean"
+
 [output.html]
 # Project-site path on GitHub Pages; only used for the 404 page's absolute links.
 # Adjust if the repository is published under a different name.

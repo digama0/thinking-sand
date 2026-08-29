@@ -66,7 +66,7 @@ Hypothesis (4) is not a technicality: it is **where ε enters the whole project*
 - State and prove the single-domain theorem for a toy: two flops, three gates, interval delays. Every structural feature (both window halves, the escape hatch, slew propagation) already appears at this size.
 - When the flow's signoff reports slew/cap violations, check whether the violating nets are functionally dead (open problem 3) — cheap, and it decides how each report adjudicates.
 
-*Interface (up).* This theorem **is** the [`S-timing`](../seams.md#s-timing--the-timing-bridge) seam of the end-to-end composition (`iface_L2_timing`, `dieBeh = timedBeh`): the arrow by which every layer above L2 earns the right to reason discretely. The whole L2 board discharges its *hypothesis* — closure with margin at every corner — while the reduction itself is the open content here.
+*Interface (up).* This theorem **is** the [`S-timing`](../seams.md#s-timing--the-timing-bridge) seam of the end-to-end composition ({{#lean iface_L2_timing}}, `dieBeh = timedBeh`): the arrow by which every layer above L2 earns the right to reason discretely. The whole L2 board discharges its *hypothesis* — closure with margin at every corner — while the reduction itself is the open content here.
 
 ## Effort
 

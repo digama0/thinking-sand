@@ -69,7 +69,7 @@ The memory model (RVWMO — axiomatic↔operational equivalence plus a multicore
 3. The configuration-derived subset boundary.
 4. The `addi`/`beq` worked pair as the first end-to-end spec objects — cheap, and they template the rest; a trap-entry/`mret` pair from the machine-mode subset alongside them, since the privileged clauses are new to the import.
 
-*Interface (up).* The imported model is one half of the [`S-isa`](../seams.md#s-isa--the-isa-and-system-boundary) seam (`iface_L6_L7`, `archBeh = isaBeh`): the reference `isaBeh` the microarchitecture must equal at the pad boundary, bundled with the [L7](../L7-system/00-sys-and-obs.md) memory map and devices. Its fidelity to the ratified standard is the specification-side axiom S2.
+*Interface (up).* The imported model is one half of the [`S-isa`](../seams.md#s-isa--the-isa-and-system-boundary) seam ({{#lean iface_L6_L7}}, `archBeh = isaBeh`): the reference `isaBeh` the microarchitecture must equal at the pad boundary, bundled with the [L7](../L7-system/00-sys-and-obs.md) memory map and devices. Its fidelity to the ratified standard is the specification-side axiom S2.
 
 ## Effort
 

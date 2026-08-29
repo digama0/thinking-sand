@@ -14,12 +14,12 @@ where `dieBeh` is the physical die's pad-trace behaviour and `isaBeh` the ISA
 reference's, both of type `List (Val (Fin nIn)) → List (Val (Fin nOut))` — an input
 pad-trace to an output pad-trace. It type-checks *because the abstraction targets line
 up*: that is what "the layers connect" means, made mechanical. Its content is entirely
-in what it assumes, and `#print axioms chip_realises_isa` reads that back exactly.
+in what it assumes, and `#print axioms` on {{#lean chip_realises_isa}} reads that back exactly.
 
 **One boundary is a real proof; the rest are the seams.** The **middle** —
 `netBeh = rtlBeh`, the netlist and RTL agreeing on every pad-trace — is `sorry`-free:
-it lifts the proved one-step commutation [`l3_commutes`](L3-netlist-equivalence/README.md)
-across cycles (`trace_refines`). Every *other* arrow is a named axiom, because the layer
+it lifts the proved one-step commutation {{#lean l3_commutes}}
+across cycles ({{#lean trace_refines}}). Every *other* arrow is a named axiom, because the layer
 that would discharge it is still proof-phase. Those axioms are this page. Each is a
 **seam**: a theorem the tower needs and does not yet have, sitting exactly at a layer
 boundary. They are scored on the [scoreboard](scoreboard.md) as the `IF/*` section
@@ -39,14 +39,14 @@ proved link in **bold**:
 
 | seam | statement | Lean | status |
 |---|---|---|---|
-| [S-timing](#s-timing--the-timing-bridge) | `dieBeh = timedBeh` | `iface_L2_timing` | TODO — open math (M5) |
-| [S-extract](#s-extract--extraction-and-grounding) | `timedBeh = netBeh` | `iface_L1_L0` | TODO — **new**, composes three passing islands |
-| [S-frontend](#s-frontend--the-rtl-front-end) | `⟦RTL⟧ ≈ρ ⟦s0⟧` | `frontEndCommutes` | TODO — open factor of `l3_commutes` |
-| **middle** | **`netBeh = rtlBeh`** | **`trace_refines`** | **proved, modulo S-frontend + S-reset** |
-| [S-reset](#s-reset--matched-reset) | `rename ρ resetF = resetR` | `reset_corr` | TODO — the `sorryAx` in the base |
-| [S-refine](#s-refine--rtl-refines-the-isa) | `rtlBeh = archBeh` | `iface_L5` | TODO — proof-phase (the invariant) |
-| [S-isa](#s-isa--the-isa-and-system-boundary) | `archBeh = isaBeh` | `iface_L6_L7` | TODO — proof-phase |
-| [S-miter](#s-miter--the-certificate-anchor) | miter faithfully encodes inequivalence | `miterCNF_sound` | trusted, **dischargeable** |
+| [S-timing](#s-timing--the-timing-bridge) | `dieBeh = timedBeh` | {{#lean iface_L2_timing}} | TODO — open math (M5) |
+| [S-extract](#s-extract--extraction-and-grounding) | `timedBeh = netBeh` | {{#lean iface_L1_L0}} | TODO — **new**, composes three passing islands |
+| [S-frontend](#s-frontend--the-rtl-front-end) | `⟦RTL⟧ ≈ρ ⟦s0⟧` | {{#lean frontEndCommutes}} | TODO — open factor of `l3_commutes` |
+| **middle** | **`netBeh = rtlBeh`** | **{{#lean trace_refines}}** | **proved, modulo S-frontend + S-reset** |
+| [S-reset](#s-reset--matched-reset) | `rename ρ resetF = resetR` | {{#lean reset_corr}} | TODO — the `sorryAx` in the base |
+| [S-refine](#s-refine--rtl-refines-the-isa) | `rtlBeh = archBeh` | {{#lean iface_L5}} | TODO — proof-phase (the invariant) |
+| [S-isa](#s-isa--the-isa-and-system-boundary) | `archBeh = isaBeh` | {{#lean iface_L6_L7}} | TODO — proof-phase |
+| [S-miter](#s-miter--the-certificate-anchor) | miter faithfully encodes inequivalence | {{#lean miterCNF_sound}} | trusted, **dischargeable** |
 
 Each seam below records: what it **connects**, what is **proved below** it and **assumed
 above**, the **executable precursor** on a layer board (the empirical version, where one
@@ -110,7 +110,7 @@ equals `netBeh`*. See [L3/00](L3-netlist-equivalence/00-netlist-object.md) (S1) 
 `s0 → s1 → … → s7 = N`, seven per-pass `PassCert`s against `miterCNF` — is **checked**.
 What is *not* checked is the step that builds `s0`: Yosys `proc`/`techmap`/`flatten`
 turning elaborated RTL into the first gate netlist. It is the single still-open factor
-of the otherwise-proved `l3_commutes`.
+of the otherwise-proved {{#lean l3_commutes}}.
 
 **Below:** L4's construct census (PASS) makes `⟦RTL⟧` a well-defined object; the ABC
 trail (L3) carries `s0` to `N`. **Above:** L3's one-step goal quantifies over `⟦RTL⟧`.
@@ -126,7 +126,7 @@ defined (no combinational cycles). **Discharge route:** a CEC of `⟦RTL⟧` aga
 > the register correspondence ρ, onto the RTL's reset state.
 
 **Connects** L3's register correspondence to L5's temporal lift: it is the **base case**
-of the induction in `trace_refines`. Without it, the one-step commutation never anchors,
+of the induction in {{#lean trace_refines}}. Without it, the one-step commutation never anchors,
 and the two machines could agree step-for-step yet start from unrelated states. In the
 axiom base of `chip_realises_isa` it is the anonymous `sorryAx` — a `theorem := sorry`
 rather than a named `axiom`.
@@ -184,7 +184,7 @@ L7 device models (L7/sys-models). See [L6/00](L6-isa/00-sail-base.md),
 > proves the machines equal.
 
 Not an inter-layer arrow but the **trust anchor** every equivalence certificate rests
-on: each `PassCert.equiv` is `miterCNF_sound ∘ checkRefutation_sound`, and `l3_commutes`
+on: each {{#lean PassCert.equiv}} is {{#lean miterCNF_sound}} ∘ {{#lean checkRefutation_sound}}, and {{#lean l3_commutes}}
 (hence the whole middle) depends on it. Currently a trusted `axiom`.
 
 Unlike E1 or the M-series, it is **dischargeable**: it is a statement about a Tseitin
