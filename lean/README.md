@@ -108,7 +108,19 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   `frontEndCommutes`/`reset_corr` (the latter as `sorryAx`), and the trust anchors.
   These seams are scored on the book scoreboard as the new `IF/*` section
   (`tools/check-interfaces.py`) — the connective tissue the per-layer boards omit.
-- Every other subchapter is an **honest stub**: `axiom Obligation : Prop` plus
+- **L0 (the physics spine)** is now typed rather than opaque. `Prelude/Analog`
+  introduces the external `Real` (plain Lean has no `ℝ`; L0's analysis lives
+  outside) and the validated-numerics `Interval`. **E1** is a real statement —
+  `∀ d v, (deviceIV d v).mem (trueIV d v)` (L0/02) — the **operating envelope** is
+  a genuine conjunction of its V-conditions including the stress/forcing coordinates
+  V9/V10 (L0/07), and `cell_enclosed` (L0/03) and `digital_abstraction` (L0/05) are
+  typed obligations *resting on `Envelope p`*, the latter producing the Boolean
+  shadow that grounds L3's `Lib`. Proofs are `sorry` (the analysis is external), but
+  `#print axioms` now shows real structure — the envelope conditions and `Real` —
+  not an opaque `Obligation`. The remaining L0 chapters (field problem, quasistatic
+  reduction, lumping, error model, quantum floor, cut discipline) stay stubs.
+- Every other subchapter — the proof-phase obligations the scoreboard marks TODO —
+  is an **honest stub**: `axiom Obligation : Prop` plus
   `theorem obligation : Obligation := sorry`, to be made precise as that layer's
   objects are modelled.
 
