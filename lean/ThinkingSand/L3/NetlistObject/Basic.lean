@@ -1,17 +1,26 @@
 import ThinkingSand.Prelude
+import ThinkingSand.L0.DigitalAbstraction.Basic
 /-!
 # L3/00 — the netlist object
 
 `N` is concrete data (`Netlist`); `Mealy(N) = denote theLib theNetlist`. The
-library's cell functions are grounded in transistors by celltopo (**S1**). One
-universal `Lib` interprets every cell/op name appearing along the trail.
+library `theLib` is not postulated here: it **is** L0/05's per-cell Boolean shadow
+(`boolShadow`), so the netlist semantics uses exactly the digital-abstraction
+function the physics layer produces — the L0 half of the **S1** discharge. celltopo
+independently checks the transistors compute it. One universal `Lib` interprets
+every cell/op name appearing along the trail.
 -/
 namespace ThinkingSand.L3
+open ThinkingSand.L0.DigitalAbstraction
 
 /-- Number of netlist flops. External. -/
 axiom nStateN : Nat
-/-- The standard-cell library (Liberty). External. -/
-axiom theLib : Lib
+/-- The standard-cell library `Lib` — **grounded, not postulated**: it is L0/05's
+    per-cell Boolean shadow (`boolShadow`), the untimed output of the digital
+    abstraction. So `theLib` carries no axiom of its own; its only trusted content
+    is L0's `boolShadow`, and `#print axioms` on any netlist result now shows the L0
+    grounding in place of a free `theLib`. -/
+noncomputable def theLib : Lib := boolShadow
 /-- The hardened netlist `N` (parsed `ChipTop.mapped.v` / DEF). External. -/
 axiom theNetlist : Netlist nIn nStateN nOut
 /-- `Mealy(N)`. -/

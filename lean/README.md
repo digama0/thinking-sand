@@ -115,7 +115,11 @@ cross-level reach); `ThinkingSand.L{n}` imports its subchapters; each
   a genuine conjunction of its V-conditions including the stress/forcing coordinates
   V9/V10 (L0/07), and `cell_enclosed` (L0/03) and `digital_abstraction` (L0/05) are
   typed obligations *resting on `Envelope p`*, the latter producing the Boolean
-  shadow that grounds L3's `Lib`. Proofs are `sorry` (the analysis is external), but
+  shadow that grounds L3's `Lib` — **wired**: `L3.theLib := boolShadow`, so `theLib`
+  carries no axiom of its own and `#print axioms l3_commutes` now shows the L0
+  grounding (`L0.DigitalAbstraction.boolShadow`) in its place; celltopo's
+  `s1_celltopo` independently checks the transistors compute that shadow. Proofs are
+  `sorry` (the analysis is external), but
   `#print axioms` now shows real structure — the envelope conditions and `Real` —
   not an opaque `Obligation`. The remaining L0 chapters (field problem, quasistatic
   reduction, lumping, error model, quantum floor, cut discipline) stay stubs.
