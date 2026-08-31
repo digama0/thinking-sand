@@ -20,6 +20,8 @@ cell × (input slew, output load, corner) ⟼ enclosure on (delay, output slew, 
 
 **This deliverable is a Liberty table — an interval-valued, derived one.** The shipped `.lib` is exactly this object (NLDM — pure table lookup, no current-source model at this node), produced by SPICE and asserted; L0/03's version is produced with bounds and a stated derivation.
 
+**Two coordinates the operating range must include** — both statement-modifications, not new obligations (see [07/V9–V10](07-operating-envelope.md#the-environment-mechanical-stress-and-exogenous-forcing)). First, the device box the enclosure is quantified over carries a **mechanical-stress** axis, not only (slew, load, corner): silicon is deliberately strained and layout-dependent stress (STI, well proximity) shifts a cell's parameters, so E1's interval model — and hence this table — must hold over the stress range the process and package impose. Second, the enclosure must hold not merely for quasi-static inputs but under a **bounded exogenous forcing** — the environmental share of [05](05-digital-abstraction.md)'s disturbance budget — which enters the DAE as a source term. That turns Open Problem 1 into a *disturbance-reachability* enclosure (a reachable tube under bounded input) rather than a parameter/input one: the same integrator, harder. The tractable decomposition — nonlinear enclosure at the ESD/pad boundary, linear peak-gain propagation in the interior — is in [07](07-operating-envelope.md).
+
 ## Why it factorises this way
 
 The cell is the right unit for three independent reasons:

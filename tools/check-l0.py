@@ -110,10 +110,13 @@ L.todo("inv1-enclosure", "the RIGOROUS enclosure: conservative interval BSIM4 ev
        blocked_on="an interval DAE integrator wired to an interval BSIM4 evaluation (the layer's central "
                   "build). The spice-screen check is the empirical precursor — it point-samples agreement; "
                   "the enclosure must BOUND, replacing the point SPICE with an interval that contains the "
-                  "true device response over the operating box")
-L.todo("envelope-num", "numeric envelope margins: operating voltage vs avalanche rating, F2 slew sites vs crowbar",
+                  "true device response over the operating box — now including a mechanical-stress "
+                  "coordinate and a bounded exogenous forcing (a disturbance-reachability tube; L0/07 V9/V10)")
+L.todo("envelope-num", "numeric envelope margins: operating voltage vs avalanche, F2 slew vs crowbar, "
+                       "mechanical-stress and EM-forcing bounds (V9/V10)",
        doc="src/L0-device-physics/07-operating-envelope.md",
-       blocked_on="the PDK device ratings at pinned SHAs")
+       blocked_on="the PDK device ratings, and the package/EM qualification limits (JESD22; IEC 61000-4 / "
+                  "62132), at pinned SHAs")
 L.todo("noise-exponent", "the thermal-discharge arithmetic as a checked computation (barrier / kT per node class)",
        doc="src/L0-device-physics/06-error-model.md",
        note="pure arithmetic over C, V, T once node capacitances are extracted; cheap after L1 extraction exists")
