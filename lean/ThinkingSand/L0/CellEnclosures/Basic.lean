@@ -1,12 +1,12 @@
 import ThinkingSand.L0.DeviceModels.Basic
 import ThinkingSand.L0.OperatingEnvelope.Basic
 /-!
-# L0/03 — Per-cell field bounds → terminal behaviour
+# L0/07 — Per-cell field bounds → terminal behaviour
 
 The layer's centre of gravity: per standard cell, a validated interval DAE
 integration turns E1's interval device model into an **interval-valued Liberty arc**
-(`src/L0-device-physics/03-cell-enclosures.md`). Because the operating point carries
-the exogenous-forcing coordinate (L0/07), the enclosure is a *disturbance-reachability*
+(`src/L0-physics/07-cell-enclosures.md`). Because the operating point carries
+the exogenous-forcing coordinate (L0/04), the enclosure is a *disturbance-reachability*
 tube, not a quasi-static one — the same integrator, harder (Open Problem 1).
 -/
 namespace ThinkingSand.L0.CellEnclosures
@@ -17,7 +17,7 @@ abbrev Cell := String
 
 /-- An **interval Liberty arc**: the cell's (delay, output slew, output level) at an
     operating point, each enclosed in an interval. The shipped `.lib` is this object
-    with *point* values; L0/03's is interval-valued and derived. -/
+    with *point* values; L0/07's is interval-valued and derived. -/
 structure Arc where
   delay    : Interval
   outSlew  : Interval
@@ -31,7 +31,7 @@ axiom enclose : Cell → OperatingPoint → Arc
 /-- The true (physical) terminal delay of a fabricated cell at an operating point. -/
 axiom trueDelay : Cell → OperatingPoint → Real
 
-/-- **The cell-enclosure obligation** (L0/03): within the envelope, the derived arc
+/-- **The cell-enclosure obligation** (L0/07): within the envelope, the derived arc
     contains the true terminal behaviour — a disturbance-reachability tube resting on
     E1. Open (the integrator is unbuilt); the statement is what E1 buys once it is. -/
 theorem cell_enclosed (c : Cell) (p : OperatingPoint) (_ : Envelope p) :

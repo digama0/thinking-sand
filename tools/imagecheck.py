@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """imagecheck.py — is a flash image free of spec-UB instructions?
 
-L6/03 assigns the decoder's reserved-accept set (4,292,609 words) UNSPECIFIED
+L3/03 assigns the decoder's reserved-accept set (4,292,609 words) UNSPECIFIED
 behaviour. That clause is only tolerable because UB-freedom is a *checkable
 property of a concrete image*: if no word of F lies in the UB set, the spec-UB
 clause never fires and the theorem about F is unaffected by it. This is the
@@ -48,7 +48,7 @@ def text_words(path):
     if data[:4] == b"\x7fELF":
         if not shutil.which("riscv-none-elf-objcopy"):
             # a normal exception, not SystemExit: this module is imported by
-            # tools/check-l6.py, where exiting would kill the whole layer
+            # tools/check-l4.py, where exiting would kill the whole layer
             raise RuntimeError("ELF input needs riscv-none-elf-objcopy "
                                "(tools/install-toolchain.sh --only riscv)")
         # take only the executable allocated sections
@@ -119,7 +119,7 @@ def main():
     elif r["trap"]:
         print("  UB-free, but some words trap — inspect (data in .text, or wrong -march).")
     else:
-        print("  UB-FREE: every word is in the spec-legal set, so L6/03's spec-UB")
+        print("  UB-FREE: every word is in the spec-legal set, so L3/03's spec-UB")
         print("  clause is unreachable for this image and cannot weaken its theorem.")
     return 1 if r["ub"] else 0
 

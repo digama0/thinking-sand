@@ -9,7 +9,7 @@
 # Inputs, all pinned, nothing improvised:
 #   netlist  data/caravel/gl_caravel_core.v  (minus 3 physical-cell instance
 #            arrays OpenSTA's Verilog reader rejects — decap/fill only, which
-#            L3's W4 check proved carry no signal pins, so timing is unaffected)
+#            L2's W4 check proved carry no signal pins, so timing is unaffected)
 #   sdc      data/caravel/caravel_core.sdc   (the caravel_core run's OWN sdc)
 #   spef     data/caravel/spef/caravel_core.nom.spef  (the RCX extraction)
 #   liberty  the macro libs config.tcl's EXTRA_LIBS names, plus sky130_fd_sc_hd
@@ -87,4 +87,4 @@ done
 
 cat "$OUT/summary.txt"
 echo
-echo "wrote $OUT/summary.txt — tools/check-l2.py f1-match reads it"
+echo "wrote $OUT/summary.txt — tools/check-l1.py f1-match reads it"

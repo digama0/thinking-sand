@@ -1,6 +1,6 @@
 import ThinkingSand.Prelude
 /-!
-# L1/05 — geometric checks (structural census, archetype ⑤)
+# L1/12 — geometric checks (structural census, archetype ⑤)
 
 `drc-triage`: the BEOL DRC verdict on the streamed layout (macro-internal hits
 separated by coordinate clustering). A finite decidable predicate over the GDS.

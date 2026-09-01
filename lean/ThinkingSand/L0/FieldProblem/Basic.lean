@@ -3,7 +3,7 @@ import ThinkingSand.Prelude
 # L0/00 — Field Problem
 
 STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L0-device-physics/00-field-problem.md`.
+`src/L0-physics/00-field-problem.md`.
 -/
 namespace ThinkingSand.L0.FieldProblem
 

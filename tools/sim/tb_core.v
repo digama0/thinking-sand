@@ -1,10 +1,10 @@
 // tb_core.v — run the SHIPPED core on a REAL firmware image and check the
-// L5/04 Wishbone guarantee clauses on the resulting traces.
+// L3/06 Wishbone guarantee clauses on the resulting traces.
 //
 // This is the first thing in the project that actually EXECUTES the design.
 // It is deliberately minimal: the core, a memory that answers both Wishbone
 // masters, and monitors. No SoC fabric — the fabric's decode is already
-// checked statically (L7/memmap), and what L5/04 needs is the CORE's bus
+// checked statically (L5/memmap), and what L3/06 needs is the CORE's bus
 // discipline, which is a property of the core alone.
 //
 // Memory model: flash at 0x10000000 (loaded from the built image, read-only,
@@ -13,7 +13,7 @@
 // parameterisable latency so the checks see multi-cycle transactions rather
 // than a degenerate always-ready bus.
 //
-// The clauses checked (L5/04's Gi1-3 / Gd1-3, as run-time assertions):
+// The clauses checked (L3/06's Gi1-3 / Gd1-3, as run-time assertions):
 //   G1  STB implies CYC              (no strobe outside a cycle)
 //   G2  a request holds ADR/WE/SEL stable until ACK  (no mid-transaction change)
 //   G3  every cycle terminates       (no request outlives the timeout)
@@ -145,9 +145,9 @@ module tb_core;
       end else d_busy <= 0;
    end
 
-   // ---- retirement gaps (L5/01's measure `m`) ------------------------------
+   // ---- retirement gaps (L3/08's measure `m`) ------------------------------
    // `m` bounds cycles-to-next-retirement. The commit point is the writeBack
-   // stage (L5/00), and `writeBack_arbitration_isFiring` pulses exactly when an
+   // stage (L3/05), and `writeBack_arbitration_isFiring` pulses exactly when an
    // instruction leaves it — every instruction, not just register writers, so
    // stores and jumps are counted too. We
    // record the OBSERVED gap distribution — a lower bound on the true worst case

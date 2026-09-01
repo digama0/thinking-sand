@@ -5,7 +5,5 @@ import ThinkingSand.L2
 import ThinkingSand.L3
 import ThinkingSand.L4
 import ThinkingSand.L5
-import ThinkingSand.L6
-import ThinkingSand.L7
 import ThinkingSand.Examples
 import ThinkingSand.EndToEnd

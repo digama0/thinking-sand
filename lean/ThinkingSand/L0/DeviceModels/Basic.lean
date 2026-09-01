@@ -3,7 +3,7 @@ import ThinkingSand.Prelude
 # L0/02 — Device models, and the tower's one physical axiom (E1)
 
 The compact device model is **interval-valued**: its job is to *enclose* the true
-device's terminal behaviour, not to be exactly correct (`src/L0-device-physics/02-device-models.md`).
+device's terminal behaviour, not to be exactly correct (`src/L0-physics/02-device-models.md`).
 `E1` states exactly that containment — the single empirical axiom everything marked
 "modulo E1" discharges into (`src/axioms.md`).
 -/
@@ -21,6 +21,6 @@ axiom deviceIV : Device → Real → Interval
 axiom trueIV : Device → Real → Real
 
 /-- **E1 — the tower's one physical axiom.** The interval model encloses the true
-    device over the operating box (the box carries the stress coordinate; L0/07).
+    device over the operating box (the box carries the stress coordinate; L0/04).
     Weakened to containment, not correctness: "the true I–V lies in the enclosure." -/
 axiom E1 : ∀ (d : Device) (v : Real), (deviceIV d v).mem (trueIV d v)

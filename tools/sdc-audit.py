@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """sdc-audit.py — elaborate caravel.sdc over its full mode space and classify
-every timing exception (L2/04 steps 1-2).
+every timing exception (L1/04 steps 1-2).
 
 Runs tools/sdc-elaborate.tcl for all 8 combinations of the three mode
 variables (io_4_mode x ios_mode x IO_SYNC), aggregates the flat constraint
 sets, and emits a markdown report: per-mode inventory, the case-analysis pin
 map with cross-mode value conflicts, and a first-pass classification of every
-false path into the L2/04 classes (asynchronous / logically-false / static),
+false path into the L1/04 classes (asynchronous / logically-false / static),
 with set_case_analysis constituting the mode class by definition.
 
 Usage: tools/sdc-audit.py [path/to/caravel.sdc]   (default: data/caravel/caravel.sdc)
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # NB: resolved lazily in main(), never from sys.argv at import time — this module is
-# imported by check-l2.py, whose own flags (--md, --list) must not leak into the
+# imported by check-l1.py, whose own flags (--md, --list) must not leak into the
 # SDC path (they did once: CI ran `tclsh sdc-elaborate.tcl --md ...` and the
 # published scoreboard's first deploy carried three FAILs).
 SDC = ROOT / "data/caravel/caravel.sdc"
@@ -47,7 +47,7 @@ def elaborate(mode):
 
 
 def classify_false_path(args):
-    """First-pass classification per L2/04's four classes.
+    """First-pass classification per L1/04's four classes.
 
     The classifier is deliberately conservative: anything not matching a known
     asynchronous-interface pattern is 'unclassified' and must be triaged by

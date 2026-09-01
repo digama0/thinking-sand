@@ -65,11 +65,11 @@ The jargon net for the whole book — hardware-flow terms first (in the order a 
 | **refinement (⊑)** | "every behaviour of the implementation is a behaviour the spec allows" — this project's notion of correctness; concretely, trace inclusion up to stuttering |
 | **transition system** | states plus a step relation — the common shape of every spec-tower object |
 | **Mealy machine** | a clocked finite-state machine whose outputs depend on state and current input — what a synchronous netlist *is* |
-| **bisimulation** | two systems matching each other step-for-step in both directions; the equivalence L3 proves under the register map ρ |
+| **bisimulation** | two systems matching each other step-for-step in both directions; the equivalence L2 proves under the register map ρ |
 | **stuttering / measure** | the implementation takes many steps per spec step; a measure function — a counter that strictly decreases — proves the stalling terminates. Read quantitatively (this core's measure components are constants), it yields per-instruction cycle bounds — see WCET |
-| **UB, layered (spec UB)** | behaviour a spec leaves unspecified *at its own layer* while every layer below still holds: a reserved instruction (L6/03) havocs architectural state but the pipeline, bus, and envelope stay sound; an out-of-range knob (L7/05) floods X but the die stays safe. Never C-style anything-goes |
-| **WCET** | worst-case execution time — a hard upper bound on how long code takes; an entire analysis discipline on cached/pipelined cores, literal addition of per-instruction bounds on this one (L5/01), and the input to L7/04's hold-up sizing |
-| **(inductive) invariant** | a property true at reset and preserved by every step — the certificate form of "always true", and the one artifact no tool invents (L5/02) |
+| **UB, layered (spec UB)** | behaviour a spec leaves unspecified *at its own layer* while every layer below still holds: a reserved instruction (L4/03) havocs architectural state but the pipeline, bus, and envelope stay sound; an out-of-range knob (L5/05) floods X but the die stays safe. Never C-style anything-goes |
+| **WCET** | worst-case execution time — a hard upper bound on how long code takes; an entire analysis discipline on cached/pipelined cores, literal addition of per-instruction bounds on this one (L3/08), and the input to L5/04's hold-up sizing |
+| **(inductive) invariant** | a property true at reset and preserved by every step — the certificate form of "always true", and the one artifact no tool invents (L3/09) |
 | **assume-guarantee** | contract style: the component guarantees G while its environment maintains A; the bus and PCPI ports are specified this way |
 | **demonic nondeterminism** | unresolved choices read adversarially — the claim must hold under *every* resolution |
 | **prefix closure** | every initial segment of an allowed trace is allowed — what makes stopping (power loss) spec-conformant for free |
@@ -89,18 +89,18 @@ The jargon net for the whole book — hardware-flow terms first (in the order a 
 | | |
 |---|---|
 | **Yosys / ABC** | the open-source synthesis tool and its logic-optimisation engine — the pair that produces the hardened netlist |
-| **Verilator / Icarus** | independent open-source Verilog simulators — L4's differential-testing oracles |
+| **Verilator / Icarus** | independent open-source Verilog simulators — L3's differential-testing oracles |
 | **Sail** | the ISA-description language; its RISC-V model is the officially *ratified* one and exports to proof assistants |
-| **trace port / RVFI** | RTL ports announcing each instruction retirement (the core's trace interface; RVFI is riscv-formal's version of the same discipline) — the designer's own commit-point map (L5/01) |
+| **trace port / RVFI** | RTL ports announcing each instruction retirement (the core's trace interface; RVFI is riscv-formal's version of the same discipline) — the designer's own commit-point map (L3/08) |
 | **Rocket / Chisel / Chipyard** | the design stack: Rocket is the original RISC-V core generator, written in Chisel (a Scala-embedded HDL); Chipyard is the Berkeley framework that composes it with buses, devices, and harnesses into the SoC |
-| **FIRRTL / CIRCT / firtool** | the specified intermediate representation Chisel elaborates to, the LLVM hardware-compiler project, and its FIRRTL-to-SystemVerilog compiler — the storey above the RTL (L4/04) |
-| **SRAM22** | the open SRAM generator whose sky130 macros carry this design's memories — hard macros with *published* transistor-level collateral, so their contracts are checkable-by-effort rather than foundry-opaque (L3/02) |
+| **FIRRTL / CIRCT / firtool** | the specified intermediate representation Chisel elaborates to, the LLVM hardware-compiler project, and its FIRRTL-to-SystemVerilog compiler — the storey above the RTL (L3/04) |
+| **SRAM22** | the open SRAM generator whose sky130 macros carry this design's memories — hard macros with *published* transistor-level collateral, so their contracts are checkable-by-effort rather than foundry-opaque (L2/02) |
 | **serial TileLink** | the off-chip port: on-chip bus transactions serialised into 32-bit phits under the link's own clock — the load path for programs and the source of the bus latency bound's worst case |
 | **JTAG / UART** | two of the chip's serial interfaces: JTAG is the five-wire debug port reaching the standard debug module; UART is asynchronous and baud-framed (the observable output channel) |
-| **TileLink** | the on-chip interconnect protocol of the Rocket ecosystem: request/response channel pairs with source-ID tags — the bus contract's alphabet (L7/02) |
+| **TileLink** | the on-chip interconnect protocol of the Rocket ecosystem: request/response channel pairs with source-ID tags — the bus contract's alphabet (L5/02) |
 | **CSR / WARL** | RISC-V's control-and-status registers; WARL fields ("write any values, read legal values") are where the standard deliberately leaves behaviour implementation-defined (S4) |
-| **CLINT / PLIC** | the standard RISC-V interrupt sources: the core-local interruptor (software + timer interrupts) and the platform-level interrupt controller (device interrupts, claim/complete) — device models in L7/03 |
-| **LRM** | the Verilog Language Reference Manual — the event-driven semantics this project deliberately does *not* formalise (L4/00) |
+| **CLINT / PLIC** | the standard RISC-V interrupt sources: the core-local interruptor (software + timer interrupts) and the platform-level interrupt controller (device interrupts, claim/complete) — device models in L5/03 |
+| **LRM** | the Verilog Language Reference Manual — the event-driven semantics this project deliberately does *not* formalise (L3/00) |
 | **Tcl** | the scripting language EDA tools embed; an SDC file is a Tcl *program*, which is why it must be elaborated before it can be analysed |
 
 ## Timing, in more detail
@@ -113,10 +113,10 @@ The jargon net for the whole book — hardware-flow terms first (in the order a 
 | **arrival / required / slack** | STA's three numbers per node: when the signal gets there, when it needed to, and the margin between them |
 | **CPPR** | common-path pessimism removal: launch and capture clocks share a tree prefix whose variation cannot differ between them — credit it once |
 | **OCV / derate** | on-chip variation (per-cell randomness) and the flat percentage margins that industrially stand in for its proper statistics |
-| **false path** | a graph path STA can see but logic can never activate; *declaring* one is an unchecked human claim — the subject of L2/04 |
+| **false path** | a graph path STA can see but logic can never activate; *declaring* one is an unchecked human claim — the subject of L1/04 |
 | **FSM / one-hot** | finite-state machine; one-hot encoding gives each state its own bit, exactly one set |
 | **tri-state** | a driver that can disconnect (high impedance) as well as drive 0/1 — the one legitimate way two drivers share a net |
-| **latch inference** | Verilog silently converting an incomplete combinational block into a state element — the classic way RTL grows unintended memory (L4/02) |
+| **latch inference** | Verilog silently converting an incomplete combinational block into a state element — the classic way RTL grows unintended memory (L3/02) |
 | **blocking / non-blocking** | Verilog's `=` vs `<=`: immediate sequential update vs two-phase simultaneous commit; the distinction that makes clocked logic order-independent |
 
 ## Physics and mathematics
@@ -132,7 +132,7 @@ The jargon net for the whole book — hardware-flow terms first (in the order a 
 | **Lyapunov function** | a quantity decreasing along every trajectory — the standard tool for proving that things settle |
 | **Floquet exponent** | the per-cycle contraction rate of a periodic orbit; the *zero* exponent along an oscillator's phase is why jitter accumulates unboundedly |
 | **Wiener process** | the continuous random walk; what an oscillator's phase performs |
-| **noise margin** | the input range a gate tolerates while still emitting a valid output level — the robustness radius of the digital abstraction (L0/05) |
+| **noise margin** | the input range a gate tolerates while still emitting a valid output level — the robustness radius of the digital abstraction (L1/06) |
 | **erosion / dilation** | shrinking or growing a shape by a radius — the morphological operations DRC decks and L1's sandwich theorem are built from |
 | **LER / overlay** | line-edge roughness (random edge wiggle) and mask-to-mask misalignment — two of the three terms in the fabrication tolerance radius |
 | **CMP** | chemical-mechanical polishing, which planarises each layer; its sensitivity to pattern density is why fill cells exist |

@@ -4,7 +4,7 @@
 An mdbook preprocessor. In any chapter, write
 
     {{#lean chip_realises_isa}}
-    {{#lean EndToEnd.iface_L2_timing}}     # qualify to disambiguate
+    {{#lean EndToEnd.iface_L1_timing}}     # qualify to disambiguate
     {{#lean trace_refines|the temporal lift}}   # custom link text after |
 
 and it is replaced by a Markdown link to the declaration's line on GitHub. The

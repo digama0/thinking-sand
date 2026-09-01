@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clock-network cleanliness (L2/05): the licence for L3's clock-tree deletion.
+"""Clock-network cleanliness (L1/10): the licence for L2's clock-tree deletion.
 
 For every sequential cell, walk its clock/gate pin BACKWARD through drivers to
 the network's sources. A path node is *clean* if it is a single-input

@@ -1,5 +1,4 @@
-import ThinkingSand.L4.Adequacy
-import ThinkingSand.L4.CombBlocks
-import ThinkingSand.L4.ElaboratedObject
-import ThinkingSand.L4.Subset
-import ThinkingSand.L4.XAndReset
+import ThinkingSand.L4.Coverage
+import ThinkingSand.L4.IrqSpec
+import ThinkingSand.L4.SailBase
+import ThinkingSand.L4.Underspecification

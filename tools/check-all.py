@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-all — run every layer scoreboard, L7 down to L0 (the book's reading order).
+"""check-all — run every layer scoreboard, L5 down to L0 (the book's reading order).
 
 Exit code is nonzero iff any layer reported a FAIL. Pass --list to print the
 obligation census without running anything, or --md to emit the scoreboard as a
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ORDER = [7, 6, 5, 4, 3, 2, 1, 0]
+ORDER = [5, 4, 3, 2, 1, 0]
 
 if "--md" in sys.argv[1:]:
     try:

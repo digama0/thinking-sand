@@ -1,4 +1,4 @@
-"""checklib — the tiny framework behind check-l0.py … check-l7.py.
+"""checklib — the tiny framework behind check-l0.py … check-l5.py.
 
 Each layer checker is the *executable table of contents* of that layer's
 obligations: every obligation the book states appears here exactly once, either
@@ -22,11 +22,11 @@ Usage in a checker:
     from checklib import Layer
     L = Layer("L3", "netlist ↔ RTL equivalence")
 
-    @L.check("W1-W4", "netlist well-formedness", doc="src/L3-netlist-equivalence/01-well-formedness.md")
+    @L.check("W1-W4", "netlist well-formedness", doc="src/L2-logic/01-well-formedness.md")
     def _(ctx): ...  # return (status, message)
 
     L.todo("rho", "register correspondence by flow reproduction",
-           doc="src/L3-netlist-equivalence/03-register-correspondence.md",
+           doc="src/L2-logic/03-register-correspondence.md",
            blocked_on="reproducing the pinned OpenLane run with instrumentation")
 
     if __name__ == "__main__": L.main()

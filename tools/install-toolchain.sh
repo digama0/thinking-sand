@@ -105,13 +105,13 @@ cad     yosys, verilator, iverilog, sby,         L3/rho-reproduction (re-run syn
                                                    engine the invariant work needs sizing against)
 riscv   riscv-none-elf-{gcc,objdump,...}         builds a concrete flash image F, which is what
                                                    the UB-free-image and flash-immutability
-                                                   (L7/f-immutable) properties are checked ON;
+                                                   (L5/f-immutable) properties are checked ON;
                                                    extends L5/irq-anchors past static reading
 sta     OpenSTA (+ CUDD)                         L2/f1-match — THE blocker on F1: re-run STA from
                                                    the pinned netlist/SDC/Liberty and reproduce
                                                    the three failing hold corners per-path
-                                                 L2/verified-sta, L7/oc-rows
-sbt     sbt (SpinalHDL/VexRiscv builds)          L4/04 obligation 3 — regenerate the CORE half of
+                                                 L2/verified-sta, L5/oc-rows
+sbt     sbt (SpinalHDL/VexRiscv builds)          L3/04 obligation 3 — regenerate the CORE half of
                                                    the RTL, the half tools/replicate.py cannot
                                                    reach today (the SoC half is already covered)
 mdbook  mdbook                                   tools/build-book.sh renders the book locally

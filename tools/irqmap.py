@@ -18,7 +18,7 @@ RTL at every hop:
        mask & RegNext(lines) — NOT a latch; a write to 0xFC0 traps)
     -> externalInterrupt = (mask & lines) != 0  ->  mip.MEIP  (imported spec)
 
-Persistence therefore lives in the SoC event blocks (L7/03's device models),
+Persistence therefore lives in the SoC event blocks (L3/10's device models),
 not in the core: the in-core "pending" CSR is a windowed view. The docs side
 is the generated interrupts.rst table (assigned interrupt numbers).
 

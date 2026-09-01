@@ -1,9 +1,9 @@
 import ThinkingSand.Prelude
 /-!
-# L0/04 — Lumping Composition
+# L0/08 — Lumping Composition
 
 STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L0-device-physics/04-lumping-composition.md`.
+`src/L0-physics/08-lumping-composition.md`.
 -/
 namespace ThinkingSand.L0.LumpingComposition
 

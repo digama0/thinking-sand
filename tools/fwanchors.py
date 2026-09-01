@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fwanchors.py — the interrupt-facing firmware paths, as spec anchors.
 
-L6/01's authoring methodology needs evidence about intended behaviour that is
+L3/01's authoring methodology needs evidence about intended behaviour that is
 independent of the RTL; the shipped firmware is the working-software corpus.
 This tool extracts the interrupt-facing facts from the pinned firmware tree
 and checks them for consistency with the measured core semantics:

@@ -7,7 +7,7 @@ Conventions used throughout the project:
   `axiom theThing : Grammar` — its *type* is pinned, its *value* lives outside Lean.
 * A **checker** and its **soundness** are `axiom`s. A leaf that a checker actually
   discharged (the tool ran and returned `true`) is then a *real* theorem, e.g.
-  `ThinkingSand.L3.trail_perPass = checkRefutation_sound ∘ trail_checked`. `#print axioms`
+  `ThinkingSand.L2.trail_perPass = checkRefutation_sound ∘ trail_checked`. `#print axioms`
   on any result therefore lists its exact trusted base.
 * An **open** or **not-yet-formalized** obligation is a `theorem … := sorry`.
 -/
@@ -41,7 +41,7 @@ theorem MealyEq.trans {S I O : Type} {a b c : Mealy S I O}
   ⟨fun s i => (h₁.1 s i).trans (h₂.1 s i), fun s i => (h₁.2 s i).trans (h₂.2 s i)⟩
 
 /-- Run a machine from a state on an input sequence, collecting the output at each
-    cycle. The behavioural (trace) semantics used by the L5 temporal lift. -/
+    cycle. The behavioural (trace) semantics used by the L3 temporal lift. -/
 def Mealy.trace {S I O : Type} (m : Mealy S I O) : Val S → List (Val I) → List (Val O)
   | _, []      => []
   | s, i :: is => m.out s i :: m.trace (m.next s i) is

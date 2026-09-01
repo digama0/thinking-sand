@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural obligations on a SKY130 gate-level netlist (L0/09, L3 well-formedness).
+"""Structural obligations on a SKY130 gate-level netlist (L0/06, L3 well-formedness).
 
 Checks, in the order the documents cite them:
   W1  every net has exactly one driver          (no contention  -> V1)

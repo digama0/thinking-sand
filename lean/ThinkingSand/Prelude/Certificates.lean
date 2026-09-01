@@ -63,7 +63,7 @@ structure ConservativeBound (m : PhysModel) where
 /-! ### 4. Oracle trace — `cosim` / `b3-smoke`
     An RTL execution checked instruction-by-instruction against a golden ISA model
     (spike). Trust anchor: the golden model + the simulator (an oracle, not a
-    re-checkable certificate). This is the executable precursor to the L5 refinement. -/
+    re-checkable certificate). This is the executable precursor to the L3 refinement. -/
 axiom Exec : Type
 axiom Golden : Type
 axiom mismatches : Exec → Golden → Nat

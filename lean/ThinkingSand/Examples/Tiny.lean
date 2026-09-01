@@ -4,7 +4,7 @@ import ThinkingSand.Prelude
 
 Demonstrates that `denote` is real, not a placeholder: the machine is *computed*
 from netlist data, and its next-state function is **proved** (not assumed). This is
-the tiny circuit the book's L3 figure traces through the layers.
+the tiny circuit the book's L2 figure traces through the layers.
 -/
 namespace ThinkingSand.Examples
 open ThinkingSand

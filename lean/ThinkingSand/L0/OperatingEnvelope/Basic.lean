@@ -1,9 +1,9 @@
 import ThinkingSand.Prelude
 /-!
-# L0/07 — The operating envelope
+# L0/04 — The operating envelope
 
 The side conditions under which every L0/L1 bound holds — the *disturbance bounds*
-of L0/05's robust-invariance claim (`src/L0-device-physics/07-operating-envelope.md`).
+of L1/06's robust-invariance claim (`src/L0-physics/04-operating-envelope.md`).
 Each condition is an external analytic or structural fact; the envelope is their
 conjunction. The mechanical-**stress** (V9) and EM-**forcing** (V10) coordinates sit
 beside the electrical ones — new coordinates of the same box, not new problems.
@@ -32,7 +32,7 @@ axiom stressInRange : OperatingPoint → Prop
 /-- V10: the exogenous EM forcing at the boundary within the disturbance budget. -/
 axiom forcingBounded : OperatingPoint → Prop
 
-/-- **The operating envelope** (L0/07): the conjunction of side conditions under
+/-- **The operating envelope** (L0/04): the conjunction of side conditions under
     which every L0/L1 bound holds. A real conjunction, not an opaque proposition;
     `stressInRange`/`forcingBounded` are the environmental coordinates V9/V10. -/
 def Envelope (p : OperatingPoint) : Prop :=

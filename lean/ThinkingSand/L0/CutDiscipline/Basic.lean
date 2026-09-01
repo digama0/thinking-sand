@@ -1,9 +1,9 @@
 import ThinkingSand.Prelude
 /-!
-# L0/09 — Cut Discipline
+# L0/06 — Cut Discipline
 
 STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L0-device-physics/09-cut-discipline.md`.
+`src/L0-physics/06-cut-discipline.md`.
 -/
 namespace ThinkingSand.L0.CutDiscipline
 

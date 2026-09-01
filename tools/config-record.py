@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """config-record.py — extract the shipped configuration record from the pinned
-RTL pair (L4/00's `Config`, L5/00 obligation 1).
+RTL pair (L3/00's `Config`, L3/05 obligation 1).
 
 Everything below is *measured* from `VexRiscv_MinDebugCache.v` (SpinalHDL
 output) and `mgmt_core.v` (LiteX output); nothing is quoted from
-documentation. The record is what decides which ISA subset L6 must cover,
+documentation. The record is what decides which ISA subset L4 must cover,
 what the invariant must describe, and which register-dependent hypotheses
 (reset vector!) become reachability conditions.
 
@@ -84,7 +84,7 @@ def record():
 
 
 def choices():
-    """The measurable choice-register rows (L6/02) and trap-detail deviations,
+    """The measurable choice-register rows (L3/02) and trap-detail deviations,
     read from the shipped core. Each value is a *presence check* of the exact
     generated construct, so a re-generation that changes behaviour flips it."""
     vex = VEX.read_text(errors="replace")
@@ -200,7 +200,7 @@ def main():
           f"external array width {r['ext_irq_array_bits']}")
     print(f"buses          : iBus {r['buses']['iBus']}; dBus {r['buses']['dBus']}")
 
-    print("\n# The measured choice-register rows (L6/02) and trap details\n")
+    print("\n# The measured choice-register rows (L3/02) and trap details\n")
     for row, val in choices().items():
         if isinstance(val, dict):
             bad = [k for k, v in val.items() if not v]

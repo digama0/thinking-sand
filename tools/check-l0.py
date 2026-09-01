@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checklib import Layer, PASS, FAIL, FINDING, PDK_HD, need
 import os
 
-L = Layer("L0", "device physics and the digital abstraction")
+L = Layer("L0", "physics")
 
 # The non-static-CMOS families: cells that by design do NOT drive a single rail
 # for every input — tristates (high-Z when disabled), always-on power-gated clock
@@ -33,7 +33,7 @@ def _library():
 
 
 @L.check("ccc", "every combinational cell's transistors compute its Liberty function (C1–C3)",
-         doc="src/L0-device-physics/09-cut-discipline.md")
+         doc="src/L0-physics/06-cut-discipline.md")
 def _(ctx):
     L_ = _library()
     if L_ is None:
@@ -60,7 +60,7 @@ def _(ctx):
 
 
 @L.check("v1a-tristate", "the FLOAT set is exactly the closed non-static-CMOS exception list",
-         doc="src/L0-device-physics/09-cut-discipline.md")
+         doc="src/L0-physics/06-cut-discipline.md")
 def _(ctx):
     L_ = _library()
     if L_ is None:
@@ -80,7 +80,7 @@ def _(ctx):
                   f"kapwr always-on clock cells, tie/probe/spare) — the exception list is closed, so the "
                   f"static-CMOS certificate covers every logic cell and the exceptions are named, not silent")
 @L.check("spice-screen", "Liberty delays agree with a BSIM4 SPICE eval at the tt corner (analog screen)",
-         doc="src/L0-device-physics/03-cell-enclosures.md")
+         doc="src/L0-physics/07-cell-enclosures.md")
 def _(ctx):
     import spicecheck
     if not spicecheck.have_ngspice():
@@ -106,22 +106,22 @@ def _(ctx):
 
 
 L.todo("inv1-enclosure", "the RIGOROUS enclosure: conservative interval BSIM4 evaluation bounding Liberty",
-       doc="src/L0-device-physics/03-cell-enclosures.md",
+       doc="src/L0-physics/07-cell-enclosures.md",
        blocked_on="an interval DAE integrator wired to an interval BSIM4 evaluation (the layer's central "
                   "build). The spice-screen check is the empirical precursor — it point-samples agreement; "
                   "the enclosure must BOUND, replacing the point SPICE with an interval that contains the "
                   "true device response over the operating box — now including a mechanical-stress "
-                  "coordinate and a bounded exogenous forcing (a disturbance-reachability tube; L0/07 V9/V10)")
+                  "coordinate and a bounded exogenous forcing (a disturbance-reachability tube; L0/04 V9/V10)")
 L.todo("envelope-num", "numeric envelope margins: operating voltage vs avalanche, F2 slew vs crowbar, "
                        "mechanical-stress and EM-forcing bounds (V9/V10)",
-       doc="src/L0-device-physics/07-operating-envelope.md",
+       doc="src/L0-physics/04-operating-envelope.md",
        blocked_on="the PDK device ratings, and the package/EM qualification limits (JESD22; IEC 61000-4 / "
                   "62132), at pinned SHAs")
 L.todo("noise-exponent", "the thermal-discharge arithmetic as a checked computation (barrier / kT per node class)",
-       doc="src/L0-device-physics/06-error-model.md",
+       doc="src/L0-physics/03-error-model.md",
        note="pure arithmetic over C, V, T once node capacitances are extracted; cheap after L1 extraction exists")
-L.todo("quantum-budget", "gate leakage + RTN + dopant scatter vs the noise-margin budget (L0/08 open problem 2)",
-       doc="src/L0-device-physics/08-quantum-floor.md",
+L.todo("quantum-budget", "gate leakage + RTN + dopant scatter vs the noise-margin budget (L0/05 open problem 2)",
+       doc="src/L0-physics/05-quantum-floor.md",
        blocked_on="the SKY130 BSIM4 model cards at pinned SHAs")
 L.extern("E1", "the compact-model enclosure contains the true device",
          doc="src/axioms.md",

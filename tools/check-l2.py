@@ -1,173 +1,157 @@
 #!/usr/bin/env python3
-"""check-l2 — L2 (timing): obligations as an executable scoreboard.
+"""check-l2 — L2 (logic — the netlist ↔ RTL synchronous machine): obligations as an executable scoreboard.
 
-Re-anchored to the Chipyard target. Implemented: the generated-SDC inventory
-(zero exceptions — the audit's subject is completeness), the clock-domain
-census against the declared clock set (F3's table, measured), the gating-cell
-census, and the nine-corner verdict from the flow's own STA. The TODOs are the
-verified engine and the bridge theorem's remaining hypotheses.
+Re-anchored to the Chipyard target: the netlists are the flow's own outputs
+(synthesis and post-route). Implemented: W1–W4 over both netlists via
+netgraph.py (extended with the SRAM22 macro pin tables), the macro-instance
+census, and the deletion-class fractions. The TODOs are ρ and the CEC.
 """
-import re
 import sys
-import collections
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Layer, PASS, FAIL, FINDING, FINAL_NL, FINAL_SDC, STA_DIR, need
+from checklib import Layer, PASS, FAIL, FINDING, SYN_NL, FINAL_NL, SRAM_KINDS, need
 import netgraph
 
-L = Layer("L2", "timing")
-
-# The design's clock-capable ports (from ChipTop's boundary):
-CLOCK_PORTS = {"clock_uncore", "jtag_TCK", "serial_tl_0_clock_in"}
+L = Layer("L2", "logic")
 
 
-@L.check("sdc-inventory", "the constraint file: declared clocks and (absent) exceptions", doc="src/L2-timing/04-sdc-exceptions.md")
+def wcheck(path, label):
+    missing = need(path)
+    if missing:
+        return FINDING, f"{label} netlist absent (rerun the flow): {missing[0]}"
+    r = netgraph.run(str(path))
+    if r["unknown"]:
+        return FAIL, f"{label}: unclassified pins {dict(r['unknown'])} — extend the pin tables, never guess"
+    problems = []
+    if r["w1_hard"]:
+        problems.append(f"W1: {len(r['w1_hard'])} contended nets")
+    if r["w2_undriven"]:
+        problems.append(f"W2: {len(r['w2_undriven'])} floating reads")
+    if r["w3_sccs"]:
+        problems.append(f"W3: {len(r['w3_sccs'])} combinational cycles")
+    if r["w4_bad"]:
+        problems.append(f"W4: {len(r['w4_bad'])} physical cells with signal pins")
+    if problems:
+        return FAIL, f"{label}: " + "; ".join(problems)
+    tot, nphys, nseq = r["ntotal"], r["nphys"], r["nseq"]
+    return PASS, (f"{label}: {tot:,} cells — W1 0 contended, W2 0 floating, W3 0 cycles "
+                  f"(no on-die oscillator, structurally confirmed), W4 physical inert "
+                  f"({nphys:,} = {100*nphys/tot:.1f}% physical, {nseq:,} sequential)")
+
+
+@L.check("W-syn", "W1–W4 on the synthesis netlist", doc="src/L2-logic/01-well-formedness.md")
 def _(ctx):
-    if need(FINAL_SDC):
-        return FINDING, f"SDC absent (rerun the flow): {FINAL_SDC}"
-    txt = FINAL_SDC.read_text(errors="replace")
-    clocks = re.findall(r"create_clock.*?-name\s+(\S+)", txt) or re.findall(r"create_clock\s+(?:\[[^\]]*\]\s+)?(\S+)", txt)
-    counts = {k: len(re.findall(rf"\b{k}\b", txt)) for k in
-              ("set_false_path", "set_case_analysis", "set_multicycle_path")}
-    exceptions = sum(counts.values())
-    declared = set(re.findall(r"create_clock\s+.*", txt))
-    ndecl = len(declared)
-    msg = (f"{ndecl} create_clock line(s) ({', '.join(sorted(set(clocks))) or 'unnamed'}); "
-           f"exceptions: {counts['set_false_path']} false-path, {counts['set_case_analysis']} case-analysis, "
-           f"{counts['set_multicycle_path']} multicycle")
-    if exceptions == 0:
-        return FINDING, msg + " — zero exceptions to audit: the whole risk is completeness (F3), see domain-census"
-    return PASS, msg
+    return wcheck(SYN_NL, "synthesis")
 
 
-@L.check("domain-census", "every sequential clock pin traces to a declared clock (F3's table)", doc="src/L2-timing/04-sdc-exceptions.md")
+@L.check("W-routed", "W1–W4 on the post-route netlist", doc="src/L2-logic/01-well-formedness.md")
 def _(ctx):
-    if need(FINAL_NL, FINAL_SDC):
-        return FINDING, "netlist/SDC absent (rerun the flow)"
-    insts, ports, _ = netgraph.parse(str(FINAL_NL))
-    sdc = FINAL_SDC.read_text(errors="replace")
-    declared = {c for c in CLOCK_PORTS if re.search(rf"create_clock\b.*\b{c}\b", sdc)}
-
-    # driver map over clock-path cells only
-    driver_of = {}
-    CLKCELL = re.compile(r"clkbuf|clkinv|clkdly|dlygate|dlymetal|buf_|inv_|dlclk|sdlclk")
-    gate_cells = 0
-    for cell, name, pins in insts:
-        d = dict()
-        for p, n in pins:
-            d[p.split('[')[0]] = n
-        if re.search(r"dlclk|sdlclk", cell):
-            gate_cells += 1
-        if CLKCELL.search(cell):
-            out = d.get("X") or d.get("Y") or d.get("GCLK")
-            src = d.get("A") or d.get("CLK")
-            if out and src:
-                driver_of[out] = src
-
-    # every sequential CLK pin: walk to a root
-    roots = collections.Counter()
-    unresolved = set()
-    for cell, name, pins in insts:
-        if not netgraph.SEQ.search(cell):
-            continue
-        clknet = None
-        for p, n in pins:
-            if p in ("CLK", "CLK_N", "GATE", "GATE_N"):
-                clknet = n
-                break
-        if clknet is None:
-            continue
-        seen = set()
-        while clknet in driver_of and clknet not in seen:
-            seen.add(clknet)
-            clknet = driver_of[clknet]
-        base = clknet.lstrip("\\").split("[")[0]
-        if base in CLOCK_PORTS:
-            roots[base] += 1
-        else:
-            roots["(internal: " + base[:40] + ")"] += 1
-            unresolved.add(base)
-    undeclared_roots = {r: n for r, n in roots.items() if r in CLOCK_PORTS and r not in declared}
-    rows = ", ".join(f"{r}: {n} flops" for r, n in roots.most_common(6))
-    if undeclared_roots:
-        return FINDING, (f"clock roots {rows}. UNDECLARED in the SDC: "
-                         f"{sorted(undeclared_roots)} — their domains are unanalysed, not excepted (F3). "
-                         f"{len(unresolved)} internal roots (gated/derived — each needs its own trace)")
-    if unresolved:
-        return FINDING, f"clock roots {rows}; {len(unresolved)} internal roots need classification"
-    return PASS, f"all sequential clock pins trace to declared clocks: {rows}"
+    return wcheck(FINAL_NL, "post-route")
 
 
-@L.check("gating-census", "the clock-gate cells enumerated (the ICG primitive's instances)", doc="src/L2-timing/05-clock.md")
+@L.check("macros", "the SRAM macro census: five instances of three kinds", doc="src/L2-logic/02-licensed-deletions.md")
+def _(ctx):
+    if need(SYN_NL):
+        return FINDING, "synthesis netlist absent (rerun the flow)"
+    insts, _, _ = netgraph.parse(str(SYN_NL))
+    import collections
+    got = collections.Counter(c for c, _, _ in insts if c.startswith("sram22_"))
+    if dict(got) != SRAM_KINDS:
+        return FAIL, f"macro census mismatch: expected {SRAM_KINDS}, netlist has {dict(got)}"
+    return PASS, (f"exactly {sum(SRAM_KINDS.values())} macro instances of {len(SRAM_KINDS)} kinds "
+                  f"({', '.join(f'{v}x {k}' for k, v in SRAM_KINDS.items())}) — the parametric-contract "
+                  f"amortisation base (one proof per kind)")
+
+
+@L.check("deletion-classes", "the physical/clock/logic deletion fractions of the routed netlist", doc="src/L2-logic/02-licensed-deletions.md")
 def _(ctx):
     if need(FINAL_NL):
-        return FINDING, "netlist absent (rerun the flow)"
-    insts, _, _ = netgraph.parse(str(FINAL_NL))
-    gates = collections.Counter(c for c, _, _ in insts if re.search(r"dlclk|sdlclk", c))
-    latches = collections.Counter(c for c, _, _ in insts if re.search(r"dlxt|dlrt", c))
-    n = sum(gates.values())
-    if n == 0 and latches:
-        return FINDING, (f"zero integrated ICG cells, but {sum(latches.values())} latch(es) {dict(latches)}: "
-                         f"the EICG wrapper synthesized as a DISCRETE latch+AND gated clock (the debug domain's "
-                         f"1,067 flops sit behind it). Topologically glitch-free (latch transparent while clock "
-                         f"low), but the guarantee now rests on a routed latch-to-AND timing race between two "
-                         f"cells, not inside one characterized ICG — the L2/05 enable-stability obligation "
-                         f"sharpens to an explicit path check")
-    if n == 0:
-        return PASS, "zero gating cells and zero gating latches — the tree is ungated"
-    return PASS, (f"{n} clock-gate cell(s): {dict(gates)} — each carries the enable-stability obligation "
-                  f"(L2/05); the collapse licence becomes 'flops whose gate is enabled update together'")
+        return FINDING, "post-route netlist absent (rerun the flow)"
+    r = netgraph.run(str(FINAL_NL))
+    tot, nphys, nseq = r["ntotal"], r["nphys"], r["nseq"]
+    import re
+    nclk = sum(k for c, k in r["ncells"].items() if re.search(r"clkbuf|clkinv|clkdly|dlygate|dlymetal|dlclk", c))
+    nlogic = tot - nphys - nclk
+    return PASS, (f"{tot:,} instances: {nphys:,} physical ({100*nphys/tot:.1f}%, licensed by W4), "
+                  f"{nclk:,} clock/delay ({100*nclk/tot:.1f}%, licensed by L1's collapse), "
+                  f"{nlogic:,} logic+seq — the Mealy machine. Each class carries its deletion licence, "
+                  f"none deleted by convention")
 
 
-@L.check("nine-corner", "the flow's multi-corner STA closure verdict", doc="src/L2-timing/02-verified-sta.md")
+@L.check("rho-recoverable", "is the register correspondence ρ recoverable post-hoc from the netlist? (F5)", doc="src/L2-logic/03-register-correspondence.md")
 def _(ctx):
-    if need(STA_DIR):
-        return FINDING, "STA reports absent (rerun the flow)"
-    corners = sorted(d for d in STA_DIR.iterdir() if d.is_dir() and (d / "ws.min.rpt").exists())
-    if not corners:
-        return FINDING, f"no corner reports under {STA_DIR}"
-    def last_num(p):
-        t = p.read_text(errors="replace").strip().splitlines()[-1]
-        m = re.findall(r"-?\d+\.\d+|-?\d+", t)
-        return float(m[-1]) if m else None
-    fails, table = [], []
-    for c in corners:
-        hw, sw = last_num(c / "ws.min.rpt"), last_num(c / "ws.max.rpt")
-        table.append(f"{c.name}: hold {hw:+.3f} setup {sw:+.3f}")
-        if hw is not None and sw is not None and (hw <= 0 or sw <= 0):
-            fails.append(c.name)
-    if fails:
-        return FINDING, f"{len(fails)}/{len(corners)} corners fail: {fails} — F1 open"
-    return PASS, (f"all {len(corners)} corners pass at the conservative clock; " + "; ".join(table[:3]) +
-                  " … (full table in the run reports). Setup/hold closure — the domain checks are separate (F2)")
-
-
-@L.check("domain-violations", "table lookups inside the characterised region (F2's instrument)", doc="src/L2-timing/00-timed-model.md")
-def _(ctx):
-    if need(STA_DIR):
-        return FINDING, "STA reports absent (rerun the flow)"
-    chk = STA_DIR / "nom_tt_025C_1v80" / "checks.rpt"
-    if not chk.exists():
-        return FINDING, f"checks report absent: {chk}"
-    txt = chk.read_text(errors="replace")
-    tail = txt[txt.find("report_check_types"):]
+    if need(SYN_NL):
+        return FINDING, "synthesis netlist absent (rerun the flow)"
     import re as _re
-    n = len(_re.findall(r"VIOLATED", tail))
-    if n:
-        return FINDING, (f"{n:,} slew/cap/fanout VIOLATED entries at the nominal corner — F2 open: timing numbers "
-                         f"on those nets are outside the characterised region (the priced cost of the skipped "
-                         f"repair step; see findings)")
-    return PASS, "zero slew/cap/fanout violations — every lookup inside its table's domain"
+    txt = SYN_NL.read_text(errors="replace")
+    # ρ is about which RTL *register* each flop implements, not the flop's
+    # instance name. yosys anonymises instance names (_NNNNN_) but preserves the
+    # RTL hierarchical name on the flop's Q *net* — that is the recoverable ρ.
+    qnets = _re.findall(r"sky130_fd_sc_hd__[a-z]*df[a-z]*_[0-9]+\s+_[0-9]+_\s*\([^;]*?\.Q\(\s*(\\?[^),\s]+)", txt)
+    if not qnets:
+        return FINDING, "no flop Q-nets parsed"
+    named = sum(1 for n in qnets if n.startswith("\\"))
+    anon = len(qnets) - named
+    return PASS, (f"{named}/{len(qnets)} flop Q-nets ({100*named/len(qnets):.1f}%) carry the RTL register's "
+                  f"hierarchical name (the instance names are anonymised, but the Q-net is the register's "
+                  f"identity) — so ρ is a **checkable hypothesis readable from the artifact**, no tool patch "
+                  f"needed. The {anon} anonymous Q-nets plus any constant-folded/merged registers are the "
+                  f"residue (the opt_dff/opt_merge deviations L2/03 names), settled by the CEC that verifies ρ. "
+                  f"F5 downgrades from 'unknown' to 'ρ recoverable; only the verifying CEC is unrun'.")
+@L.check("scoped-cec", "RTL ≡ netlist on a real cone, by name-matching (the L3 pipeline, run)", doc="src/L2-logic/04-equivalence-certificates.md")
+def _(ctx):
+    import subprocess
+    from checklib import FLOW
+    script = FLOW / "cec/run-cec.sh"
+    if not script.exists():
+        return FINDING, "cec/run-cec.sh absent"
+    # AMOALU: a purely combinational Rocket cone — no init/don't-care confound, so a
+    # clean PASS exercises the whole pipeline (slang RTL → standalone synth to sky130
+    # cells → liberty read → equiv_make name-match → equiv_simple → proven). Fast and
+    # deterministic; the sequential cone (IBuf) and full-chip run are in CEC-NOTES.md.
+    try:
+        out = subprocess.run(["bash", str(script), "AMOALU", "AMOALU.sv"],
+                             capture_output=True, text=True, timeout=600).stdout
+    except Exception as e:
+        return FINDING, f"CEC did not run ({e}); the pipeline is defined in cec/run-cec.sh"
+    if "Equivalence successfully proven" in out or "PASS: AMOALU" in out:
+        return PASS, ("AMOALU RTL ≡ synthesis netlist, proven (equiv_status, 32/32 output bits) — the L3 "
+                      "equivalence pipeline closes end-to-end on a real cone: slang elaboration synthesised "
+                      "standalone to sky130 cells, then matched to the RTL BY NAME (ρ: the register/output "
+                      "correspondence read straight off the artifact) and discharged by SAT. The whole-chip "
+                      "run matches all ~10,900 flops the same way (empty hint files); its verdict is "
+                      "compute-bound, not a method gap — see cec/CEC-NOTES.md")
+    tail = "\n".join(out.strip().splitlines()[-3:])
+    return FINDING, f"CEC ran but did not report a clean prove:\n{tail}"
 
 
-L.todo("verified-sta", "re-derive the timing verdict with verified interval rules",
-       doc="src/L2-timing/02-verified-sta.md", blocked_on="proof-phase machinery")
-L.todo("sync-inventory", "every crossing lands on a framework synchroniser shape; the P1 ledger",
-       doc="src/L2-timing/06-boundaries.md",
-       blocked_on="enumerating AsyncQueue/AsyncResetSynchronizer instances against the domain census")
-L.extern("P6", "environment within spec — now carrying the board clock's period/jitter contract",
-         doc="axioms.md", note="no theorem constrains the world; the clock_tap pad makes the contract bench-checkable")
-
+L.todo("macro-contracts", "the three SRAM contracts stated; tie-offs verified structurally",
+       doc="src/L2-logic/02-licensed-deletions.md",
+       blocked_on="authoring the contract format; the macro Verilog is the draft source")
+L.todo("cec-fullchip", "the whole-ChipTop verdict (the scoped pipeline already closes — see scoped-cec)",
+       doc="src/L2-logic/04-equivalence-certificates.md",
+       blocked_on="compute. Two routes, both matching by name (ρ) with no hint file. (a) eqy partitions per "
+                  "flop and re-flattens the whole design per partition — ~10,900 partitions, serial combine "
+                  "ran ~95% (21,329 flatten passes) before a 2h cap, ahead of the parallel SAT sweep. "
+                  "(b) cec/fullchip-equiv.sh: ONE miter via yosys-native equiv_make/equiv_simple/equiv_induct "
+                  "(async2sync is load-bearing — the netlist has async-reset flops equiv's SAT can't model; "
+                  "SRAM macros boxed). equiv_simple's coverage (how many cone functions are proven identical) "
+                  "is the meaningful L3 number; equiv_induct's base case cannot close from ARBITRARY state "
+                  "because of unreset data registers (see CEC-NOTES.md / IBuf). RAN (route b): equiv_make "
+                  "matched 642 cones by name at full scale (ρ confirmed), but equiv_simple proved only 6/642 "
+                  "— the free-register-init wall dominates even the combinational check at 61k cells, and "
+                  "equiv_induct exploded past 10GB without closing (killed to protect the sandbox). So the "
+                  "native single-miter route does NOT yield a clean full-chip verdict; the eqy per-partition "
+                  "route (which cuts combinationally at register boundaries) or reset-sequence modelling is "
+                  "needed. The scoped-cec AMOALU pass remains the proof the pipeline itself is sound")
+L.todo("cec-sequential-clean", "a CLEAN sequential-cone pass (IBuf: register match by Q-net, all cones)",
+       doc="src/L2-logic/04-equivalence-certificates.md",
+       blocked_on="equiv_induct + don't-care pruning. `run-cec.sh IBuf IBuf.sv RVCExpander.sv` reproduces "
+                  "the ρ signature (53 flops, buf_pc/buf_data/nBufValid preserved on Q-nets) and proves "
+                  "198/212 cones first pass; the residual is the cost of carving a module out of its parent "
+                  "(unreset-flop init freedom + boundary observability don't-cares, e.g. equiv_make matching "
+                  "a gold bit against literal 1'x), not a logic bug — the AMOALU clean pass confirms the "
+                  "flow. Closing it cleanly needs the in-context full-chip run or don't-care handling")
 if __name__ == "__main__":
     sys.exit(L.main())

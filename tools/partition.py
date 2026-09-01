@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""partition.py — the L6/03 encoding partition, generated and CHECKED.
+"""partition.py — the L3/03 encoding partition, generated and CHECKED.
 
 Two independent descriptions of "legal instruction word" are computed and
 compared exactly:

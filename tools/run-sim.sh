@@ -2,7 +2,7 @@
 # run-sim.sh — build and drive the Verilator simulation of the design.
 #
 # The functional half of the flow: Chipyard's own TestHarness (SimTSI loads an
-# ELF over the serial-TileLink port — L7/03's load path — and watches the
+# ELF over the serial-TileLink port — L3/10's load path — and watches the
 # riscv-tests tohost protocol; the UART adapter echoes TX to stdout).
 #
 # Usage:

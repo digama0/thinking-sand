@@ -3,7 +3,7 @@ import ThinkingSand.Prelude
 # L0/01 — Quasistatic Reduction
 
 STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L0-device-physics/01-quasistatic-reduction.md`.
+`src/L0-physics/01-quasistatic-reduction.md`.
 -/
 namespace ThinkingSand.L0.QuasistaticReduction
 

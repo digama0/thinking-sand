@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""memmap.py — the L7 memory map, extracted from the shipped RTL and diffed.
+"""memmap.py — the L5 memory map, extracted from the shipped RTL and diffed.
 
 Four independent artifacts describe the management SoC's address space, and
-nothing upstream checks their agreement (L7/03). This tool extracts each and
+nothing upstream checks their agreement (L3/10). This tool extracts each and
 diffs them:
 
   RTL        mgmt_core.v — the shipped decode: `slave_sel[i] = (shared_adr

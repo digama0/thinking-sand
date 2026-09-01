@@ -3,7 +3,7 @@ import ThinkingSand.Prelude
 # L1/00 — Layout Object
 
 STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L1-geometry/00-layout-object.md`.
+`src/L1-electrical/00-layout-object.md`.
 -/
 namespace ThinkingSand.L1.LayoutObject
 

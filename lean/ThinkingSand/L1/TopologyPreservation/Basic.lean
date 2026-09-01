@@ -3,7 +3,7 @@ import ThinkingSand.Prelude
 # L1/01 — Topology Preservation
 
 STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L1-geometry/01-topology-preservation.md`.
+`src/L1-electrical/01-topology-preservation.md`.
 -/
 namespace ThinkingSand.L1.TopologyPreservation
 

@@ -1,4 +1,4 @@
-import ThinkingSand.L5.Refinement.Basic
+import ThinkingSand.L3.Refinement.Basic
 /-!
 # The end-to-end theorem — and where the layers fail to connect
 
@@ -10,7 +10,7 @@ axiom. `#print axioms chip_realises_isa` is therefore the exact gap list — eac
 `iface_*` is a gap in the book, the scoreboard, and this proof simultaneously.
 -/
 namespace ThinkingSand.EndToEnd
-open ThinkingSand ThinkingSand.L3 ThinkingSand.L4 ThinkingSand.L5
+open ThinkingSand ThinkingSand.L2 ThinkingSand.L3
 
 /-- Observable behaviour: an input pad-trace ↦ the output pad-trace. -/
 abbrev Behaviour := List (Val (Fin nIn)) → List (Val (Fin nOut))
@@ -32,26 +32,26 @@ theorem middle : netBeh = rtlBeh := by
 axiom dieBeh   : Behaviour   -- L0: the physical die at the pads
 axiom timedBeh : Behaviour   -- the die's *discrete* abstraction (post-timing)
 axiom archBeh  : Behaviour   -- the microarchitecture's ISA-level behaviour
-axiom isaBeh   : Behaviour   -- L6: the ISA reference (spike) + L7 system observables
+axiom isaBeh   : Behaviour   -- L4: the ISA reference (spike) + L5 system observables
 
 /-! ## The inter-layer interfaces the book claims — each a GAP until it is a theorem. -/
 
-/-- **GAP — L2 / M5 bridge.** The timed silicon's behaviour reduces to a discrete
-    machine's (setup/hold met ⇒ the two-phase model is exact). Book `L2/01`; open
+/-- **GAP — L1 / M5 bridge.** The timed silicon's behaviour reduces to a discrete
+    machine's (setup/hold met ⇒ the two-phase model is exact). Book `L1/07`; open
     mathematics (M5). -/
-axiom iface_L2_timing : dieBeh = timedBeh
+axiom iface_L1_timing : dieBeh = timedBeh
 /-- **GAP — L1 extraction/LVS + L0 grounding.** The discrete machine *is* `Mealy(N)`:
     the layout extracts to `theNetlist` (LVS device+connectivity match, `routecheck`
-    + `celltopo`), so `timedBeh = netBeh`. Book `L1/02`, `L3/00` (S1 derivation). -/
+    + `celltopo`), so `timedBeh = netBeh`. Book `L1/02`, `L2/00` (S1 derivation). -/
 axiom iface_L1_L0 : timedBeh = netBeh
-/-- **GAP — L5 refinement.** The RTL refines the microarchitecture-to-ISA abstraction
+/-- **GAP — L3 refinement.** The RTL refines the microarchitecture-to-ISA abstraction
     (the inductive invariant; `cosim` is the executable evidence, not the proof).
-    Book `L5/01`,`L5/02`; proof-phase. -/
-axiom iface_L5 : rtlBeh = archBeh
-/-- **GAP — L6 ISA + L7 system.** The microarchitectural behaviour equals the ISA
+    Book `L3/08`,`L3/09`; proof-phase. -/
+axiom iface_L3 : rtlBeh = archBeh
+/-- **GAP — L4 ISA + L5 system.** The microarchitectural behaviour equals the ISA
     reference at the observable boundary (the sail model, the memory map, the boot
-    contract). Book `L6`,`L7`; proof-phase / TODO. -/
-axiom iface_L6_L7 : archBeh = isaBeh
+    contract). Book `L4`,`L5`; proof-phase / TODO. -/
+axiom iface_L4_L5 : archBeh = isaBeh
 
 /-- **The end-to-end theorem: the physical die realises the ISA on every program.**
     Proved by composing the four interfaces around the proven middle. It type-checks
@@ -59,4 +59,4 @@ axiom iface_L6_L7 : archBeh = isaBeh
     `iface_*` axioms are discharged. `#print axioms chip_realises_isa` lists them
     plus the two still-open middle leaves: that is the complete gap ledger. -/
 theorem chip_realises_isa : dieBeh = isaBeh := by
-  rw [iface_L2_timing, iface_L1_L0, middle, iface_L5, iface_L6_L7]
+  rw [iface_L1_timing, iface_L1_L0, middle, iface_L3, iface_L4_L5]

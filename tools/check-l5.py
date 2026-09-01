@@ -1,130 +1,136 @@
 #!/usr/bin/env python3
-"""check-l5 — L5 (microarchitecture): obligations as an executable scoreboard.
+"""check-l5 — L5 (the system): obligations as an executable scoreboard.
 
-Re-anchored to the Chipyard target. Implemented: the configuration record —
-the elaboration-declared half (device tree) confirmed against the emitted RTL's
-structural facts (BTB absence, iterative mul/div, RVC expander, bypass/interlock
-presence). The refinement programme itself stays TODO.
+Re-anchored to the Chipyard target. Implemented: the memory-map diff (device
+tree vs per-device register maps vs the boundary), the ChipTop port-list check,
+and the interrupt-wiring extraction from the device tree. The models themselves
+are the layer's authored deliverables and stay TODO.
 """
 import re
 import sys
+import json
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Layer, PASS, FAIL, FINDING, DTS, RTL_SRC, need
+from checklib import Layer, PASS, FAIL, FINDING, DTS, GENSRC, GEN_COLLATERAL, RTL_SRC, need
 
-L = Layer("L5", "microarchitecture: RTL refines the ISA")
+L = Layer("L5", "the system")
+
+# The boundary the book states (L3/05): 18 signals.
+EXPECTED_PORTS = {
+    "uart_0_txd", "uart_0_rxd", "custom_boot",
+    "jtag_TCK", "jtag_TMS", "jtag_TDI", "jtag_TDO", "jtag_reset",
+    "reset_io", "clock_uncore", "clock_tap",
+    "serial_tl_0_in_ready", "serial_tl_0_in_valid", "serial_tl_0_in_bits_phit",
+    "serial_tl_0_out_ready", "serial_tl_0_out_valid", "serial_tl_0_out_bits_phit",
+    "serial_tl_0_clock_in",
+}
 
 
-@L.check("config-declared", "the elaboration-declared configuration record", doc="src/L5-microarchitecture/00-microarchitecture.md")
+def dts_regions():
+    """Parse `reg = <base size>` regions with their node names from the dts."""
+    txt = DTS.read_text(errors="replace")
+    out = {}
+    for m in re.finditer(r"(\w[\w-]*)@([0-9a-f]+)\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}", txt, re.S):
+        name, addr, body = m.group(1), int(m.group(2), 16), m.group(3)
+        rm = re.search(r"reg\s*=\s*<\s*0x([0-9a-f]+)\s+0x([0-9a-f]+)\s*>", body)
+        if rm:
+            out[name] = (int(rm.group(1), 16), int(rm.group(2), 16))
+    return out
+
+
+@L.check("memmap", "the memory map: device tree vs per-device register maps", doc="src/L5-system/03-memory-map-devices.md")
 def _(ctx):
     if need(DTS):
-        return FINDING, "device tree absent (regenerate: tools/build-rocket.sh)"
-    txt = DTS.read_text(errors="replace")
-    isa = re.search(r'riscv,isa\s*=\s*"([^"]+)"', txt)
-    icache_sets = re.search(r"i-cache-sets\s*=\s*<(\d+)>", txt)
-    icache_size = re.search(r"i-cache-size\s*=\s*<(\d+)>", txt)
-    dtim = re.search(r"dtim@\w+\s*\{[^}]*reg\s*=\s*<0x[0-9a-f]+\s+0x([0-9a-f]+)>", txt, re.S)
-    pmp = re.search(r"riscv,pmpregions\s*=\s*<(\d+)>", txt)
-    pmpg = re.search(r"riscv,pmpgranularity\s*=\s*<(\d+)>", txt)
-    bp = re.search(r"hardware-exec-breakpoint-count\s*=\s*<(\d+)>", txt)
-    if not all([isa, icache_sets, icache_size, dtim, pmp, pmpg, bp]):
-        return FAIL, "could not extract the declared configuration from the dts"
-    expected_isa = "rv32imaczicsr_zifencei_zihpm_xrocket"
-    if isa.group(1) != expected_isa:
-        return FAIL, f"ISA drift: dts declares {isa.group(1)!r}, the book states {expected_isa!r}"
-    dtim_kib = int(dtim.group(1), 16) // 1024
-    return PASS, (f"ISA {isa.group(1)}; icache {int(icache_size.group(1))//1024} KiB / "
-                  f"{icache_sets.group(1)} sets; DTIM {dtim_kib} KiB; PMP {pmp.group(1)} regions "
-                  f"@ granularity {pmpg.group(1)}; {bp.group(1)} hardware breakpoint — "
-                  f"matches L5/00's tour and L6/02's elaborated rows (C9, C10)")
+        return FINDING, f"device tree absent (regenerate: tools/build-rocket.sh): {DTS}"
+    regions = dts_regions()
+    if not regions:
+        return FAIL, "no reg regions parsed from the dts"
+    # cross artifact: every regmap.json's baseAddress must be a dts region base
+    regmaps = sorted(GENSRC.glob("*.regmap.json"))
+    mism = []
+    for rm in regmaps:
+        d = json.loads(rm.read_text())
+        base = int(d["peripheral"]["baseAddress"], 16)
+        if not any(b <= base < b + sz for b, sz in regions.values()):
+            mism.append(f"{rm.name}: base {base:#x} inside no dts region")
+    # overlap check over the dts regions
+    spans = sorted((b, b + s, n) for n, (b, s) in regions.items())
+    overlaps = [(a[2], b[2]) for a, b in zip(spans, spans[1:]) if a[1] > b[0]]
+    if mism or overlaps:
+        return FAIL, "; ".join(mism + [f"overlap {x}/{y}" for x, y in overlaps])
+    named = ", ".join(f"{n}@{b:#x}" for n, (b, s) in sorted(regions.items(), key=lambda kv: kv[1][0]))
+    return PASS, (f"{len(regions)} dts regions, non-overlapping; all {len(regmaps)} register-map bases "
+                  f"land on dts regions. Map: {named}")
 
 
-@L.check("config-confirmed", "the declared record confirmed structurally from the emitted RTL", doc="src/L5-microarchitecture/00-microarchitecture.md")
+@L.check("boundary", "the ChipTop port list is the book's 18-signal boundary", doc="src/L5-system/00-sys-and-obs.md")
 def _(ctx):
-    if need(RTL_SRC):
-        return FINDING, "RTL cone absent (regenerate: tools/build-rocket.sh)"
-    facts, problems = [], []
-    # BTB absence (the tiny config's *to record* row)
-    btb_files = [p.name for p in RTL_SRC.glob("BTB*.sv")]
-    if btb_files:
-        problems.append(f"BTB modules present: {btb_files} — the no-predictor claim fails")
-    else:
-        facts.append("no BTB module (no branch prediction — 'to record' row settled)")
-    # iterative mul/div
-    muldiv = RTL_SRC / "MulDiv.sv"
-    if muldiv.exists():
-        t = muldiv.read_text(errors="replace")
-        state = re.search(r"reg\s*\[\d+:\d+\]\s*state|state\s*<=", t)
-        cnt = re.search(r"count", t)
-        if state and cnt:
-            facts.append("MulDiv.sv is an FSM with a count register (iterative — L3/05's easy multiplier class)")
-        else:
-            problems.append("MulDiv.sv exists but no FSM/count structure found — re-inspect")
-    else:
-        problems.append("MulDiv.sv absent — where did M-extension logic go?")
-    # RVC expander
-    if (RTL_SRC / "RVCExpander.sv").exists():
-        facts.append("RVCExpander present (C extension in fetch, per the tour)")
-    else:
-        problems.append("RVCExpander.sv absent")
-    # the debug module + DTM
-    for f, what in [("TLDebugModule.sv", "debug module"), ("DebugTransportModuleJTAG.sv", "JTAG DTM")]:
-        if not (RTL_SRC / f).exists():
-            problems.append(f"{f} absent ({what})")
-    if not problems:
-        facts.append("debug module + JTAG DTM present (the debug-inactive conditionality's subject)")
-    if problems:
-        return FAIL, "; ".join(problems)
-    return PASS, "; ".join(facts)
+    top = RTL_SRC / "ChipTop.sv"
+    if need(top):
+        return FINDING, f"ChipTop.sv absent (regenerate: tools/build-rocket.sh)"
+    txt = top.read_text(errors="replace")
+    m = re.search(r"module\s+ChipTop\s*\((.*?)\);", txt, re.S)
+    ports = set(re.findall(r"(?:input|output)\s+(?:\[[^\]]*\]\s*)?(\w+)", m.group(1)))
+    extra, missing = ports - EXPECTED_PORTS, EXPECTED_PORTS - ports
+    if extra or missing:
+        return FAIL, f"boundary drift: extra {sorted(extra)}, missing {sorted(missing)}"
+    return PASS, f"exactly the documented boundary: {len(ports)} named ports (UART, JTAG x5, custom_boot, reset, clock in/tap, serial-TL x6)"
 
 
-@L.check("cosim", "the trace-oracle: committed instructions match the golden ISA model", doc="src/L5-microarchitecture/01-refinement.md")
+@L.check("irq-map", "the interrupt wiring from the device tree", doc="src/L5-system/03-memory-map-devices.md")
+def _(ctx):
+    if need(DTS):
+        return FINDING, "device tree absent"
+    txt = DTS.read_text(errors="replace")
+    clint = re.search(r"clint@\w+\s*\{[^}]*interrupts-extended\s*=\s*<([^>]*)>", txt, re.S)
+    plic = re.search(r"interrupt-controller@\w+\s*\{[^}]*interrupts-extended\s*=\s*<([^>]*)>", txt, re.S)
+    uart_irq = re.search(r"serial@\w+\s*\{[^}]*interrupts\s*=\s*<(\d+)>", txt, re.S)
+    ndev = re.search(r"riscv,ndev\s*=\s*<(\d+)>", txt)
+    if not (clint and plic and uart_irq and ndev):
+        return FAIL, "could not extract the CLINT/PLIC/UART wiring from the dts"
+    clint_ints = re.findall(r"\b(\d+)\b", clint.group(1))
+    plic_ints = re.findall(r"\b(\d+)\b", plic.group(1))
+    ok = clint_ints == ["3", "7"] and plic_ints == ["11"] and uart_irq.group(1) == "1"
+    msg = (f"CLINT → ints {clint_ints} (msip, mtip); PLIC → int {plic_ints} (meip), "
+           f"ndev {ndev.group(1)}; UART = PLIC source {uart_irq.group(1)}")
+    if not ok:
+        return FINDING, msg + " — differs from the standard shape the book states; adjudicate"
+    return PASS, msg + " — the standard RISC-V shape, all three lines live (no residue at the core, L3/01)"
+
+
+@L.check("b3-smoke", "the B3 instance: an image executes and the UART emits its message", doc="src/L5-system/01-boundary.md")
 def _(ctx):
     import subprocess
     from checklib import ROOT
-    sim = Path("/project/thinking-sand-tools/chipyard/sims/verilator/simulator-chipyard.harness-CospikeTinyRocketConfig")
-    elf = ROOT / "flow/rocket-sram22/sim/cotest.riscv"
-    if not sim.exists():
-        return FINDING, "cosim simulator absent (tools/run-sim.sh cosim-build — needs the RV32 cospike patch)"
-    import re as _re
-    # The boot/wake window is a flaky async clock-crossing race (COSIM-NOTES):
-    # a run either desyncs at cycle ~15 (the boot race, ~2 commits) or boots
-    # cleanly and always completes at 1631/0. Retry the boot race; a real
-    # mid-program mismatch (commits >> 2) is a genuine failure and not retried.
-    commits = mism = 0; rc = 1; out = ""
-    for _ in range(4):
-        r = subprocess.run([str(ROOT / "tools/run-sim.sh"), "cosim", str(elf) if elf.exists() else ""],
-                           capture_output=True, text=True, timeout=1200)
-        out = r.stdout + r.stderr; rc = r.returncode
-        commits = len(_re.findall(r"(?m)^core   0: [0-9]", out))
-        mism = len(_re.findall(r"Cosim: [0-9a-f]+ (?:PC|wdata|priv|insn) mismatch", out))
-        if rc == 0 and mism == 0 and commits > 0:
-            break
-        if commits > 10:  # got past boot then diverged — a real finding, stop
-            break
-    if rc == 0 and mism == 0 and commits > 0:
-        return PASS, (f"{commits} committed instructions of an RV32IMAC workload checked against spike "
-                      f"(the golden ISA model) — zero PC/writeback/CSR mismatches, tohost pass. The RTL "
-                      f"refines the ISA, verified instruction-by-instruction — L5's α anchor made executable. "
-                      f"(Scope: ISA co-sim ends at MMIO — a device-polling loop diverges because the golden "
-                      f"model has no UART; the compute image avoids it. Boot/wake determinism needs "
-                      f"+verilator+rand+reset+0.)")
-    return FAIL, f"cosim rc={rc}, {commits} commits, {mism} mismatches: {out.strip().splitlines()[-3:]}"
+    sim = Path("/project/thinking-sand-tools/chipyard/sims/verilator/simulator-chipyard.harness-TinyRocketConfig")
+    elf = ROOT / "flow/rocket-sram22/sim/hello.riscv"
+    if not sim.exists() or not elf.exists():
+        return FINDING, "simulator or image absent (tools/run-sim.sh build; tools/run-sim.sh hello)"
+    r = subprocess.run([str(ROOT / "tools/run-sim.sh"), "run", str(elf)],
+                       capture_output=True, text=True, timeout=1200)
+    out = r.stdout + r.stderr
+    if r.returncode == 0 and "hello from rocket" in out:
+        return PASS, ("the design executes: SimTSI loads the image over the serial-TL port, the core boots "
+                      "from ROM, runs it, the UART emits 'hello from rocket', tohost signals pass — "
+                      "the B3 statement instantiated end to end (load path, execution, observable output)")
+    return FAIL, f"simulation rc={r.returncode}; output tail: {out.strip().splitlines()[-3:]}"
 
 
-L.todo("stage-graph", "the pipeline stall/flush/bypass structure and occupancy bounds",
-       doc="src/L5-microarchitecture/01-refinement.md",
-       blocked_on="a SystemVerilog front end over Rocket.sv (shared with L4)")
-L.todo("wcet-table", "the retirement-gap bounds (the measure read quantitatively)",
-       doc="src/L5-microarchitecture/01-refinement.md", blocked_on="stage-graph")
-L.todo("bus-guarantees", "Gi/Gd clauses asserted over a real execution (simulation oracle)",
-       doc="src/L5-microarchitecture/04-buses-debug.md",
-       blocked_on="wiring the TileLink monitor assertions into the now-working harness (tools/run-sim.sh)")
-L.todo("invariant-alpha", "α as the formal abstraction (beyond the cosim oracle), toward the refinement proof",
-       doc="src/L5-microarchitecture/01-refinement.md", blocked_on="proof-phase start; the cosim oracle is the executable precursor")
-L.todo("invariant", "the inductive invariant (the project's irreducible content)",
-       doc="src/L5-microarchitecture/02-invariant.md", blocked_on="proof-phase start")
+L.todo("rtl-decode-diff", "the RTL's actual address decode diffed against the dts",
+       doc="src/L5-system/03-memory-map-devices.md",
+       blocked_on="a decode extractor over the TL fabric modules (the third leg of the diff)")
+L.todo("pad-defaults", "the reset drive state of every output pad",
+       doc="src/L5-system/04-power-epochs.md",
+       blocked_on="reset-state extraction from the IOCell/serializer RTL")
+L.todo("b-config", "the latency bound B per configuration",
+       doc="src/L5-system/02-bus-contract.md",
+       blocked_on="the serializer FSM analysis + link-clock ratio")
+L.todo("sys-models", "the device models (UART, CLINT, PLIC, boot, serial-TL) as Sys components",
+       doc="src/L5-system/00-sys-and-obs.md", blocked_on="spec-phase authoring")
+L.extern("X4", "external devices meet their datasheets (per B-level batch)",
+         doc="axioms.md",
+         note="the board oscillator, the serial-link far end, the pad-ring cells, the POR arrangement — modelled from datasheets, never checked from artifacts")
 
 if __name__ == "__main__":
     sys.exit(L.main())

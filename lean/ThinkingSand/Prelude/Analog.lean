@@ -18,7 +18,7 @@ axiom Real.instLE : LE Real
 attribute [instance] Real.instLE
 
 /-- A closed interval `[lo, hi]` — what a validated computation returns in place of
-    a point value (L0/03): a bound together with the guarantee the truth is inside. -/
+    a point value (L0/07): a bound together with the guarantee the truth is inside. -/
 structure Interval where
   lo : Real
   hi : Real

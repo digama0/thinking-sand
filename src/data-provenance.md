@@ -11,14 +11,14 @@
 | SRAM22 macros | the sky130 SRAM collateral (LEF/GDS/lib/SPICE/Verilog) | `rahulk29/sram22_sky130_macros` master `75cbe961` (2026-05-06) |
 | Hammer | the physical-design driver | `hammer-vlsi 1.2.0` (with the compatibility patches recorded in [findings](findings.md)) |
 | PDK | sky130A via ciel | open_pdks build `8afc8346a57fe1ab7934ba5a6056ea8b43078e71` |
-| riscv-opcodes | the standard's machine-readable encodings (L6/03's spec side) | pinned SHA in the fetch script |
+| riscv-opcodes | the standard's machine-readable encodings (L4/03's spec side) | pinned SHA in the fetch script |
 | EDA tools | yosys, OpenROAD, Magic, KLayout, Netgen, OpenSTA, Verilator | version-pinned, checksum-verified installs via `tools/install-toolchain.sh` |
 
 Refs are commit SHAs, not branches. The findings quote exact instance counts, census numbers, and report values from artifacts these pins produce; a floating ref would silently invalidate all of it. **If you bump a pin: re-run the flow, re-run the checkers, and re-derive Findings — never one without the other.**
 
 Two provenance facts worth stating as facts rather than policy:
 
-- **The chain has one root.** Every layer's artifact descends from one elaboration of one pinned configuration — the single-root property (which dissolved the old F7, since it holds by construction), kept true by the re-elaboration diff (L4/04) rather than assumed.
+- **The chain has one root.** Every layer's artifact descends from one elaboration of one pinned configuration — the single-root property (which dissolved the old F7, since it holds by construction), kept true by the re-elaboration diff (L3/04) rather than assumed.
 - **The pins decay.** The upstream flow did not run against current components without patches ([findings: upstream flow drift](findings.md#upstream-flow-drift)); the patches are recorded, small, and applied to open code. This is the cost — and the point — of choosing patchable-modern over frozen-container: nothing is hidden behind a working binary.
 
 ## What the flow produces
@@ -33,20 +33,20 @@ par-rundir/               floorplan, placement, CTS, routing, ChipTop.gds,
 signoff                   DRC (two engines), LVS, multi-corner STA
 ```
 
-The book's layer subjects map onto these: L4 reads the SystemVerilog (and its FIRRTL ancestor), L3 the mapped netlist, L2 the SDC and timing reports, L1 the GDS and extraction, L7/L6/L5 the elaboration's metadata and the RTL.
+The book's layer subjects map onto these: L3 reads the SystemVerilog (and its FIRRTL ancestor), L2 the mapped netlist, L1 the SDC and timing reports, L1 the GDS and extraction, L5/L4/L3 the elaboration's metadata and the RTL.
 
 ## Tools that consume this
 
-The per-layer scoreboards `tools/check-l0.py` … `check-l7.py` (run all via `tools/check-all.py`; rendered into the book as the [scoreboard](scoreboard.md)) drive the extractors. The suite is being re-anchored to the generated artifacts; the scoreboard names each checker's status honestly — a checker that has not run against the current artifacts reports TODO, not a stale PASS.
+The per-layer scoreboards `tools/check-l0.py` … `check-l5.py` (run all via `tools/check-all.py`; rendered into the book as the [scoreboard](scoreboard.md)) drive the extractors. The suite is being re-anchored to the generated artifacts; the scoreboard names each checker's status honestly — a checker that has not run against the current artifacts reports TODO, not a stale PASS.
 
 | role | consumes | produces |
 |---|---|---|
-| RTL census | the emitted SystemVerilog | L4/01's construct table, as a regression |
-| netlist graph checks | `ChipTop.mapped.v` | W1–W4 (L3/01) |
-| clock/domain census | netlist + SDC | L2/04's completeness table, L2/05's gating census |
-| memory-map diff | RTL decode + device tree + regmaps | L7/03's three-way diff |
-| decoder extraction | the emitted core | L6/03's partition |
-| configuration record | elaboration metadata + RTL | the record L4–L6 scope against |
+| RTL census | the emitted SystemVerilog | L3/01's construct table, as a regression |
+| netlist graph checks | `ChipTop.mapped.v` | W1–W4 (L2/01) |
+| clock/domain census | netlist + SDC | L1/04's completeness table, L1/10's gating census |
+| memory-map diff | RTL decode + device tree + regmaps | L5/03's three-way diff |
+| decoder extraction | the emitted core | L4/03's partition |
+| configuration record | elaboration metadata + RTL | the record L3–L4 scope against |
 | flow runner | all pinned sources | the artifact stack above, reproducibly |
 
 ## The analysis toolchain — pinned for the same reason

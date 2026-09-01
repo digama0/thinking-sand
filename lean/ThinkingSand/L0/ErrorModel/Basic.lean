@@ -1,9 +1,9 @@
 import ThinkingSand.Prelude
 /-!
-# L0/06 — Error Model
+# L0/03 — Error Model
 
 STUB. The obligation of this subchapter, to be stated precisely. See
-`src/L0-device-physics/06-error-model.md`.
+`src/L0-physics/03-error-model.md`.
 -/
 namespace ThinkingSand.L0.ErrorModel
 

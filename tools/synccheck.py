@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchroniser check for asynchronous inputs (L2/04 step 3, L2/06's predicate; F1/F3).
+"""Synchroniser check for asynchronous inputs (L1/04 step 3, L1/11's predicate; F1/F3).
 
 For each named input port, trace its combinational fanout through the gate-level
 netlist to the first sequential cells, then test the structural two-flop
@@ -10,9 +10,9 @@ synchroniser predicate on every data-pin capture:
 
 Every other termination of the fanout is reported by kind:
     macro entry      the net enters an opaque macro (trace it separately there)
-    output port      the net leaves the module (output-side; L2/06's export story)
+    output port      the net leaves the module (output-side; L1/11's export story)
     async pin        RESET_B/SET_B of a flop (a reset-assertion path, not a capture)
-    clock/gate pin   the net is used as a clock or latch gate (it IS a clock; L2/05)
+    clock/gate pin   the net is used as a clock or latch gate (it IS a clock; L1/10)
     capture NOSYNC   a data capture whose flop fails the two-flop predicate  <- findings
 
 Same discipline as netgraph.py: unknown sky130 pins abort the run; macro pins are

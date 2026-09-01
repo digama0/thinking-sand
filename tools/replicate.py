@@ -59,7 +59,7 @@ def facts(path):
     f["sw_timer_irq_tied_0"] = bool(
         re.search(r"\.softwareInterrupt\(1'd0\)", txt)
         and re.search(r"\.timerInterrupt\(1'd0\)", txt))
-    c4 = load("check-l4")
+    c4 = load("check-l3")
     cen = c4.census(path)
     f["census"] = {k: cen[k] for k in
                    ("# delays", "casex", "initial", "x literals", "force/release/deassign")}

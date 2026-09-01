@@ -1,6 +1,11 @@
-import ThinkingSand.L3.EquivalenceCertificates
-import ThinkingSand.L3.HardCones
-import ThinkingSand.L3.LicensedDeletions
-import ThinkingSand.L3.NetlistObject
-import ThinkingSand.L3.RegisterCorrespondence
-import ThinkingSand.L3.WellFormedness
+import ThinkingSand.L3.Adequacy
+import ThinkingSand.L3.BusesDebug
+import ThinkingSand.L3.CombBlocks
+import ThinkingSand.L3.ElaboratedObject
+import ThinkingSand.L3.InstructionObligations
+import ThinkingSand.L3.Interrupts
+import ThinkingSand.L3.Invariant
+import ThinkingSand.L3.Microarchitecture
+import ThinkingSand.L3.Refinement
+import ThinkingSand.L3.Subset
+import ThinkingSand.L3.XAndReset

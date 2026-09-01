@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rtlcheck.py — the RTL-level structural checks, using yosys as the front end.
 
-L4/02 asks two questions the regex tools could not answer, because both need
+L3/02 asks two questions the regex tools could not answer, because both need
 real elaboration rather than pattern matching:
 
   latch-complete  does every `always @*` block assign all its outputs on every
@@ -14,8 +14,8 @@ real elaboration rather than pattern matching:
                   strongly-connected components through combinational logic.
 
 Both are answered by an INDEPENDENT implementation of Verilog elaboration — the
-same tool whose interpretation L3's equivalence check compares against, which is
-the point (L4/04): a disagreement between our reading and yosys's shows up as a
+same tool whose interpretation L2's equivalence check compares against, which is
+the point (L3/04): a disagreement between our reading and yosys's shows up as a
 finding rather than as silence.
 
 `check` additionally reports wires that are read but never driven — potential X
@@ -126,8 +126,8 @@ def main():
         if r["latches"] or r["sccs"]:
             bad += 1
     print("\n  latches 0 everywhere => every combinational block assigns its "
-          "outputs on every path (L4/02)")
-    print("  loops 0 everywhere   => the RTL is combinationally acyclic (L4/02)")
+          "outputs on every path (L3/02)")
+    print("  loops 0 everywhere   => the RTL is combinationally acyclic (L3/02)")
     return 1 if bad else 0
 
 
