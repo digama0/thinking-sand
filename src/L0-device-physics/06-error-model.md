@@ -23,6 +23,18 @@ Two kinds of ε get confused, and they behave completely differently:
 
 Confusing them is the most common modelling error in this area. Thermal noise is the first kind; coupling capacitance is the second (see L1/X3).
 
+## A third kind: epistemic ε
+
+Both kinds above are **aleatoric** — frequencies of real random events (a thermal fluctuation, a particle arrival) that a die actually draws over its life. E1's Bayesian form ([02](02-device-models.md)) introduces a third, **epistemic**: our uncertainty about the *fixed but unknown* device parameters given finite characterisation. It is a different animal from either aleatoric kind and must be tracked apart:
+
+- it is a *credence*, not a frequency — the doping is what it is; we are uncertain about it;
+- it **shrinks with more measurement** (more C–V/I–V/SIMS tightens the posterior), which no aleatoric term does; and
+- it is *prior-dependent*, so it carries its modelling assumptions on its face.
+
+Sum it into the headline ε if you like, but keep the decomposition visible, because the knobs differ. `ε_aleatoric(T)` — the Poisson λ, the metastability rate — is bought down only by ECC, synchronisers, and shielding; `ε_epistemic(D, prior, δ)` is bought down by *taking more data*. Collapsing them hides which lever moves which term, and hides that the epistemic part is, in principle, driven to zero by characterisation while the aleatoric part never is.
+
+**Corners are a crude shadow of the same posterior.** PVT variation is filed below as "distribution over dies → yield, caught by test" — an aleatoric spread handled by a conservative box. The principled object is *hierarchical*: process hyperparameters φ (epistemic, from characterisation) generating per-die draws θ (the variation), `p(θ | φ)·p(φ | D)`. The corner box is then a conservative outer bound on that predictive posterior — which is *why* corner methodology works, and where a principled posterior could show it loose in some directions and tight in others. The same hierarchy separates cleanly from E7 (as-fabricated *geometry*), a different draw in the same model. So the tower's final `1 − ε(T)` carries two genuinely distinct uncertainties — the world's randomness and our ignorance — and honesty is naming both, not blending them.
+
 ## Mechanisms sorted by functional form
 
 | mechanism | form | scaling | verdict |
