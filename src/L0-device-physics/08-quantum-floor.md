@@ -12,7 +12,7 @@ Two more pieces of vocabulary for the middle rungs. The reductions between level
 
 Fix what the bottom row of [00](00-field-problem.md)'s hierarchy rests on, and answer a question the factoring invites: *can one prove that a QFT solution exists whose divergence from the statistical approximation is negligible at this scale?*
 
-**Answer: no — and the structure of the "no" is the content of this document.** No new axiom is introduced. The document exists to justify *where* the tower's one empirical axiom sits (inside E1), and to preempt "but what about quantum effects" with a precise scope statement.
+**Answer: no — and the structure of the "no" is the content of this document.** No new axiom is introduced. The document exists to justify *where* the tower's one empirical residue sits — the adequacy of the device *model class*, which is what remains after E1 the axiom is discharged into measured data + inference ([02](02-device-models.md)) — and to preempt "but what about quantum effects" with a precise scope statement.
 
 ## Why the question is not well-posed at the bottom
 
@@ -68,7 +68,7 @@ Two things a physicist should say once, then discharge:
 
 ## Conclusion
 
-- No additional axiom. The quantum floor is absorbed into E1, and this document is the argument that E1 is the *right place* for the tower to bottom out.
+- No additional axiom. The quantum floor is absorbed into the device model's adequacy residue (the reshaped, discharged E1), and this document is the argument that the many-body / semiclassical level is the *right place* for the tower to bottom out.
 - "Prove a QFT solution exists and diverges negligibly" fails three ways: the object does not exist mathematically (QED), the reduction chain has open links (band structure beyond mean field, nonlinear collisions), and the true statement is probabilistic with observable fluctuations bounded by margins, not negligible divergence.
 - What *is* available, and matches the project's pattern everywhere else: a rigorous anchor (stability of matter), a theorem-dense chain of scaling limits above it, and P3-style discharge of the residual quantum terms.
 - The data-side consequence (axioms.md, "Empirical inputs"): the practical data floor is **bulk material data, not fundamental constants** — ab initio methods reach percent accuracy at best on the quantities that matter, so material parameters remain measured even if the whole reduction chain were proved. Fundamental constants themselves are exact (2019 SI) or known to ~10⁻¹⁰, and enter L0's arguments directly only through kT, e, and ε₀.

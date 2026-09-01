@@ -18,7 +18,7 @@ The jargon net for the whole book — hardware-flow terms first (in the order a 
 | **PDK** | Process Design Kit — everything the foundry supplies about a process: cell layouts, timing, DRC rules, device models |
 | **standard cell** | a pre-drawn logic gate (inverter, NAND, flip-flop) of fixed height, ~400 of them; designs are assembled from these |
 | **Liberty** (`.lib`) | per-cell timing/power tables — delay as a 2-D function of input slew and output load, one file per PVT corner |
-| **BSIM** | the fitted compact model giving a transistor's current from its terminal voltages. The project's one physical axiom (E1) |
+| **BSIM** | the fitted compact model giving a transistor's current from its terminal voltages. Once the project's one physical axiom (E1); now discharged — the device enclosure is *derived* from measurement data by Bayesian inversion (L0/02), leaving a thin model-class-adequacy residue |
 | **PVT corner** | a (process, voltage, temperature) extreme the design must work at; SKY130 HD ships 17 |
 
 ## Physical implementation
