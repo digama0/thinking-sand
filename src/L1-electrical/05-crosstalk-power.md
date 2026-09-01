@@ -1,5 +1,7 @@
 # L1/05 — Crosstalk and the power grid
 
+*Node: this file is the object — the two interference budgets (crosstalk and power-grid droop) absorbed at L1. The combinatorial theorem that discharges the droop budget is the edge, [13](13-droop-check.md).*
+
 ## Background
 
 Two wires running side by side for any distance form a capacitor: charge moved on one induces charge movement on the other, through nothing but proximity. On a chip whose routing layers are packed with parallel wires at minimum spacing, this **coupling capacitance** makes every net a potential radio: when an *aggressor* net switches, a neighbouring *victim* feels it. The interference — **crosstalk** — takes two forms, one for each state the victim can be in. If the victim is switching at the same moment, the aggressor's motion effectively changes how much capacitance the victim must charge (the "Miller factor" of the analysis below: an opposing transition can as much as double the effective coupling, an assisting one cancel it), which shifts the victim's *delay* — a timing effect. If the victim is sitting still, the aggressor's edge injects a **glitch** — a transient voltage bump that the victim's driver must fight down before any listening gate mistakes it for a real transition.
@@ -40,40 +42,13 @@ Downstream of this single bound: (i) the voltage tier of [09](09-corners.md)'s c
 
 Slower edges relax the band over which the impedance bound must hold *and* shrink both crosstalk effects — one more independent way a conservatively-clocked design is cheaper to verify, and by now the third such coincidence (cf. the slew-limit domain conditions, the serial link's relaxed link-clock budget).
 
-## Making the droop check combinatorial: two collapses
-
-The equipotential bound above states *what* must hold; this section is *how it becomes checkable* without a full-chip network solve. Verifying "the supply at every cell stays within ΔV_grid under the worst workload" looks like two intractable searches — over all input workloads, and over all ~200k grid nodes. Both collapse, one to physics, one to the lattice, and what remains is combinatorial.
-
-**The current bound is structural, not statistical.** The residual was written above as "droop under worst-case *simultaneous* switching," and the honest worry is that a statistical activity estimate is unsound: logic is correlated, and an adversary (a *power virus*) can drive far more coincident switching than any average. The escape is to bound switching by *circuit structure* rather than activity. Per clock cycle each flop transitions **at most once** — and this bound is *reachable*, since a data pattern toggling every flop on one edge is a legal input, so for the sequential contribution it is not even pessimistic. Each combinational node transitions at most `g` times, `g` a structural glitch bound (distinct input arrival times ≤ logic depth). The per-cycle charge is then additive and workload-independent:
-
-```
-Q_cell ≤ Σ_nodes  (transitions · C_node · V) ,   transitions_flop = 1 ,   transitions_comb ≤ g
-```
-
-with the `C_node` the same L1 parasitics timing already uses. No activity model appears.
-
-**Collapse 1 — monotonicity removes the workload dimension.** The DC grid is `G·v = i`, with `G` the mesh Laplacian plus the pad tie-downs to VDD — a symmetric **M-matrix**, whose inverse is *entrywise non-negative*. So the drop at any node, `Δv_k = Σ_j R_kj i_j` with every transfer resistance `R_kj ≥ 0`, is **monotone in every current source**, and the worst case over the admissible box `0 ≤ i_j ≤ i_j^max` sits at the corner: *every cell at its structural maximum, simultaneously*. The exponential space of correlated workloads collapses to a single current vector — and this is the formal statement that the power virus, not a statistical peak, is the object to bound. There is nothing to search.
-
-**Collapse 2 — periodicity removes the spatial dimension.** Evaluating `R·i^max` is still a 200k-node solve, until the [tap/rail lattice](../L0-physics/06-cut-discipline.md) is used: in the bulk `G` is translation-invariant, so `R` is a convolution and `Δv = 𝒢 ⊛ i^max`, with `𝒢` the discrete **lattice Green's function** of the mesh — for a 2-D resistor mesh a closed form (transfer resistance growing like `(ρ_sheet/2π)·ln d`). It is computed **once on the fundamental domain** (one pad's catchment cell, tens of nodes) and lifted by translation — the same quotient-by-the-lattice move that reduces tap coverage to a unit cell. Because the kernel decays, the drop at a point splits into a **local** term (the max current in that cell's neighbourhood — the dense-datapath worst case) and a slowly varying **background** (total current × a smaller effective resistance), two additive sums.
-
-**The resulting certificate** is `O(unit cell + defects)`, not `O(200k)`, and it is sound:
-
-1. certify the grid is a periodic mesh and read its parameters — per-layer sheet resistance, via resistances, pad pitch — a finite set from the DEF + tech LEF + extraction;
-2. sum the structural `Q_cell` per unit cell (additive, from Liberty + the switching bound above);
-3. evaluate the unit-cell Green's-function bound `≤ ΔV_grid` — a closed form or a tens-of-nodes solve, not a full-chip simulation;
-4. enumerate defects — SRAM holes, die boundary, met4/met5 strap-pitch changes — as a finite list of special cells with edge corrections.
-
-**What this changes for `P_droop`.** If step 3 passes under the structural (worst-case) current, the droop residual is *not* a probability at all — it is discharged deterministically, and `P_droop` leaves ε. If it *fails*, the honest reading is that the grid was sized for a statistical peak and the design is only *conditionally* safe — exactly the power-virus exposure — which is a finding, not a modelling gap. Either way the probabilistic `P_droop` is replaced by a sound verdict.
-
-**Two caveats, stated plainly.** Monotonicity is a DC fact; it discharges static IR-drop cleanly. The **transient droop** (`L·dI/dt` from package inductance, decap ringing) is *not* monotone — inductance overshoots — so it needs the unit-cell **RLC** response and an energy/damping bound, with the shared package `L` entering as a single global `L·dI_total/dt` term and the decap density as a lattice parameter. And the whole argument is conditional on the extracted parameters being trustworthy and the periodicity being *verified* rather than assumed. So: DC drop is fully combinatorial; di/dt is a small per-unit-cell dynamical bound plus one global inductive term.
+The equipotential bound above states *what* the grid must satisfy; *how* it becomes checkable without a full-chip network solve — the M-matrix monotonicity and lattice Green's-function collapses that turn the droop residual into a sound combinatorial verdict — is the edge that carries this budget, [13](13-droop-check.md).
 
 ## Obligations
 
 1. The Miller-factor lemma from the contract network (or the explicit assumption, flagged, until then).
 2. The glitch check as a per-net computation over L1's coupling graph + L0's NM — plus the routing-rule predicate that makes it pass by construction (L1/G5-adjacent).
-3. The grid impedance bound: state it, and identify what discharges it (decap census + package model — partially X4/P6 territory).
-4. **The combinatorial droop certificate** (the two-collapses section): the M-matrix monotonicity lemma (worst case = all-cells-max), the lattice Green's-function reduction (unit cell + defect list), the structural switching bound (flops ≤ 1/cycle, comb ≤ `g`), and the parameter extraction (sheet/via resistances, pad pitch). Together these replace the probabilistic `P_droop` with a sound verdict — a pass, or a power-virus finding.
-5. The transient (di/dt) piece: the unit-cell RLC bound plus the global `L·dI_total/dt` term — the one part that is not a pure DC sum.
+3. The grid impedance bound: state it, and identify what discharges it (decap census + package model — partially X4/P6 territory). The combinatorial droop certificate and the di/dt piece that discharge this bound are the edge's obligations, [13](13-droop-check.md).
 
 ## First experiments
 

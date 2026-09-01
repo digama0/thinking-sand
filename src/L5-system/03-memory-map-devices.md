@@ -1,4 +1,6 @@
-# L5/03 — The memory map and device models
+# L5/03 — The memory map
+
+*Node: this file is the object — the memory map, IRQ/pad tables, and the RTL-vs-metadata diff that pins them. The device models that compose with the ISA into `Sys` are the edge, [06](06-device-models.md).*
 
 ## Background
 
@@ -42,24 +44,13 @@ The concrete map, from the generated device tree of this configuration:
 
 The hole semantics matter to [02](02-bus-contract.md)'s contract and are *better-behaved than most systems*: the fabric routes accesses to unmapped space to the **error device**, which answers with a TileLink denied response, and a denied response to a load raises an access fault in the core — so a stray pointer produces a precise architectural exception, not a hang or a silent `0xFFFF_FFFF`. The address-decode model must say so, and the error device is thereby a spec component, not scenery.
 
-## The models to write
-
-**Memory map**: an address-decode function `addr → (region, device, offset)` — extracted from the RTL's decode logic and diffed three ways against the device tree and the register maps; then cast as the formal decode component, including the error-device routing on holes, exported to [02](02-bus-contract.md)'s A5 and to L3's load/store lemmas.
-
-**The IRQ map**: which physical event drives which line of L4/01's interrupt array — the system half of interrupts, deliberately *not* in the portable spec. The shape is standard RISC-V: CLINT compare drives `mtip`, CLINT software-interrupt register drives `msip`, and the PLIC drives `meip`, with the UART as PLIC source 1. Where an interrupt *persists* is the PLIC's gateway-and-pending machinery (level-triggered gateways, claim/complete, priority threshold) — L4/01's pending CSR is a live view — so the PLIC model is a required component of `Sys`, carrying the no-lost-interrupts half of L3/07's delivery obligation.
-
-**UART**: the observable channel — divisor register semantics, bit-cell generation against the bus clock, transmit/receive FIFOs and watermark interrupts, the TX trace feeding [00](00-sys-and-obs.md)'s derivation stack; RX's synchroniser is L1/11's business, its byte semantics here.
-
-**Boot machinery**: the ROM's contents as data, the boot-address register, and the `custom_boot` pin — together they determine the first fetch address and hence what "with image F" means in every end-to-end statement; the load paths (resident ROM, debug-module writes, serial-link writes) are each a spec-level way for F to arrive.
-
-**Serial TileLink bridge**: phit serialisation and clock crossing on the chip side — the piece that turns [02](02-bus-contract.md)'s `B(config)` into a function of the link clock ratio; the far side is X4.
+The device models that turn these addresses into behaviour — UART, IRQ/CLINT/PLIC, boot, serial TileLink — and their composition with the ISA into `Sys` are the edge that this map carries, [06](06-device-models.md).
 
 ## Obligations
 
 1. The RTL-vs-metadata diff for map, IRQ wiring, and the port list — re-anchoring the layer's checker to the generated artifacts; agreement is expected, and drift is a finding about the generator.
-2. The five models above as components of `Sys`'s composition ([00](00-sys-and-obs.md) obligation 3) — for the map, that is the extracted table plus the error-device semantics on holes, as a formal decode function.
-3. Track the elaboration-emitted map against the *hardened* netlist's decode — the elaboration is authoritative for intent, the netlist for the artifact; synthesis must not have changed the table.
+2. Track the elaboration-emitted map against the *hardened* netlist's decode — the elaboration is authoritative for intent, the netlist for the artifact; synthesis must not have changed the table.
 
 ## Effort
 
-Months, wide and mechanical; the models are small individually and the consolidation *is* the deliverable.
+Weeks, mechanical; the map is the extracted table plus the two diffs that pin it. The device models that compose it into `Sys` are the edge, [06](06-device-models.md).
