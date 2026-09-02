@@ -57,7 +57,8 @@ cfg = {
     "macros": fp["macros"],
 }
 
-HTML = f"""<title>rocket-sram22 — die explorer</title>
+HTML = f"""<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>rocket-sram22 — die explorer</title>
 <style>
 :root {{
   --bg:#05070c; --bg2:#0b0f18; --ink:#e9edf6; --dim:#828da3; --faint:#565f72;
@@ -375,9 +376,27 @@ function orientPt(x,y,o,W,H){{ switch(o){{
   // interaction — pan blits the buffer (cheap); zoom re-renders on rAF
   let raf=0; const sched=()=>{{ if(!raf) raf=requestAnimationFrame(()=>{{raf=0;draw();}}); }};
   let drag=null;
-  cv.addEventListener('pointerdown',e=>{{ drag={{x:e.clientX,y:e.clientY,ox,oy}};
-    cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); }});
+  const ptrs=new Map();            // active pointers by id -> {{x,y}} (client px)
+  let pinch=null;                  // gesture start: {{d, mx, my, scale, ox, oy}}
+  const pdist=(a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+  cv.addEventListener('pointerdown',e=>{{
+    ptrs.set(e.pointerId,{{x:e.clientX,y:e.clientY}}); cv.setPointerCapture(e.pointerId);
+    if(ptrs.size===2){{
+      const [a,b]=[...ptrs.values()];
+      pinch={{d:Math.max(1,pdist(a,b)), mx:(a.x+b.x)/2*dpr, my:(a.y+b.y)/2*dpr, scale, ox, oy}};
+      drag=null; cv.classList.remove('drag'); tip.style.display='none';
+    }} else if(ptrs.size===1){{ drag={{x:e.clientX,y:e.clientY,ox,oy}}; cv.classList.add('drag'); }}
+  }});
   cv.addEventListener('pointermove',e=>{{
+    if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{{x:e.clientX,y:e.clientY}});
+    if(pinch && ptrs.size>=2){{      // two-finger pinch-zoom + pan (anchor the midpoint)
+      const [a,b]=[...ptrs.values()];
+      const nd=Math.max(1,pdist(a,b)), nmx=(a.x+b.x)/2*dpr, nmy=(a.y+b.y)/2*dpr;
+      const ns=Math.min(160,Math.max(0.05, pinch.scale*(nd/pinch.d)));
+      ox=nmx-(pinch.mx-pinch.ox)*(ns/pinch.scale);
+      oy=nmy-(pinch.my-pinch.oy)*(ns/pinch.scale);
+      scale=ns; sched(); return;
+    }}
     if(drag){{ const dx=(e.clientX-drag.x)*dpr, dy=(e.clientY-drag.y)*dpr;
       ox=drag.ox+dx; oy=drag.oy+dy; show(dx,dy); }}   // blit translated buffer
     const mx=e.clientX*dpr, my=e.clientY*dpr;
@@ -393,7 +412,14 @@ function orientPt(x,y,o,W,H){{ switch(o){{
     else tip.style.display='none';
   }});
   cv.addEventListener('pointerleave',()=>{{ tip.style.display='none'; }});
-  addEventListener('pointerup',()=>{{ if(drag){{ drag=null; cv.classList.remove('drag'); draw(); }} }});
+  function endPointer(e){{
+    ptrs.delete(e.pointerId);
+    if(ptrs.size<2) pinch=null;
+    if(ptrs.size===1){{ const [p]=[...ptrs.values()]; drag={{x:p.x,y:p.y,ox,oy}}; }}   // resume 1-finger pan
+    else if(ptrs.size===0 && drag){{ drag=null; cv.classList.remove('drag'); draw(); }}
+  }}
+  addEventListener('pointerup',endPointer);
+  addEventListener('pointercancel',endPointer);
   cv.addEventListener('wheel',e=>{{ e.preventDefault();
     const mx=e.clientX*dpr, my=e.clientY*dpr;
     const f=Math.exp(-e.deltaY*0.0014), ns=Math.min(160,Math.max(0.05,scale*f));
